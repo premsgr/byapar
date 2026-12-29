@@ -1,0 +1,20 @@
+# Included by the root compose.yaml. Paths are relative to the repo root.
+services:
+  api:
+    build:
+      context: api-node
+      dockerfile: docker/Dockerfile
+    restart: unless-stopped
+    init: true
+    depends_on:
+      db:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    environment:
+      DATABASE_URL: postgres://byapar:${DB_PASSWORD}@db:5432/byapar
+      MINIO_URL: http://minio:9000
+      MINIO_PASSWORD: ${MINIO_PASSWORD}
+      FIREBASE_KEY: ${FIREBASE_KEY:-}
+    ports:
+      - ${API_BIND:-127.0.0.1}:${API_PORT:-3000}:3000

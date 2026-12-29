@@ -1,0 +1,51 @@
+# Included by the root compose.yaml. Paths are relative to the repo root.
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: byapar
+      POSTGRES_USER: byapar
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?set DB_PASSWORD in api-node/.env}
+    ports:
+      - 127.0.0.1:${DB_PORT:-63005}:5432
+    volumes:
+      - db:/var/lib/postgresql
+    healthcheck:
+      test: pg_isready -h 127.0.0.1 -U byapar
+      interval: 5s
+      retries: 10
+
+  # Bill photos. A maintained fork: MinIO's own project was archived in April 2026.
+  minio:
+    image: pgsty/minio:RELEASE.2026-08-04T00-00-00Z
+    restart: unless-stopped
+    command: server /data
+    environment:
+      MINIO_ROOT_USER: byapar
+      MINIO_ROOT_PASSWORD: ${MINIO_PASSWORD:?set MINIO_PASSWORD in api-node/.env}
+    ports:
+      - 127.0.0.1:${MINIO_PORT:-63006}:9000
+    volumes:
+      - minio:/data
+    healthcheck:
+      test: mc ready local
+      interval: 5s
+      retries: 10
+
+  # HTTPS for the real server: make deploy
+  caddy:
+    image: caddy:2-alpine
+    profiles: [prod]
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to api:3000
+    ports:
+      - 80:80
+      - 443:443
+    volumes:
+      - caddy:/data
+
+volumes:
+  db:
+  minio:
+  caddy:
