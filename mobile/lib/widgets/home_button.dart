@@ -46,7 +46,7 @@ class HomeButton extends StatelessWidget {
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(14),
+          padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -77,6 +77,8 @@ class HomeButton extends StatelessWidget {
                     fontWeight: FontWeight.w600,
                   ),
                 ),
+              // The bottom margin. It gives way when a font that loads late makes the text taller.
+              const Flexible(child: SizedBox(height: 14)),
             ],
           ),
         ),

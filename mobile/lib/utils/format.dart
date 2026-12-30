@@ -65,6 +65,9 @@ String nepaliDate(NepaliDateTime day) =>
 String dayLabel(NepaliDateTime day) =>
     '${_month(day.month)} ${number(day.day)}, ${day.format('EEEE', _language)}';
 
+/// The heading of a calendar column, such as Sun.
+String shortWeekday(NepaliDateTime day) => day.format('E', _language);
+
 /// A stretch of days to show together: a month or a fiscal year.
 abstract interface class Period {
   Period get previous;

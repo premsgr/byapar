@@ -199,7 +199,7 @@ class _HomeScreenState extends State<HomeScreen> with ScreenActions {
     Widget figure(String label, String? value, Widget screen) => InkWell(
       onTap: () => open(screen),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.fromLTRB(14, 14, 14, 0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 2,
@@ -213,6 +213,8 @@ class _HomeScreenState extends State<HomeScreen> with ScreenActions {
               ],
             ),
             Text(value ?? '…', style: text.headlineSmall),
+            // The bottom margin. It gives way when a font that loads late makes the text taller.
+            const Flexible(child: SizedBox(height: 12)),
           ],
         ),
       ),

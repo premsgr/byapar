@@ -203,6 +203,50 @@ void main() {
     expect(find.text('सेभ भएको छ'), findsOneWidget);
   });
 
+  testWidgets('a day chosen in the calendar shows its attendance', (tester) async {
+    addTearDown(() => isEnglish.value = false);
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final asked = <String?>[];
+    final client = MockClient((request) async {
+      if (request.url.path == '/attendance') asked.add(request.url.queryParameters['date']);
+      return http.Response('[]', 200);
+    });
+    for (final english in [false, true]) {
+      isEnglish.value = english;
+      await tester.pumpWidget(
+        MaterialApp(
+          key: UniqueKey(),
+          theme: appTheme,
+          home: AttendanceScreen(api: Api(client: client)),
+        ),
+      );
+      await tester.pumpAndSettle();
+      final date = find.byIcon(Icons.calendar_month);
+      final back = find.byIcon(Icons.chevron_left);
+
+      await tester.tap(date);
+      await tester.pumpAndSettle();
+      if (today.totalDays > today.day) {
+        // A day still to come cannot be chosen.
+        final tomorrow = find.widgetWithText(TextButton, number(today.day + 1));
+        expect(tester.widget<TextButton>(tomorrow).onPressed, null);
+      }
+      await tester.tap(back.last);
+      await tester.pumpAndSettle();
+      final chosen = addDays(Month.of(today).previous.firstDay, 9);
+      final cell = find.widgetWithText(TextButton, number(10));
+      await tester.ensureVisible(cell);
+      await tester.tap(cell);
+      await tester.pumpAndSettle();
+      expect(asked.last, apiDate(chosen));
+      expect(find.text(dayLabel(chosen)), findsOneWidget);
+    }
+  });
+
   testWidgets('home adds up what is owed in each direction', (tester) async {
     final client = MockClient(
       (request) async => http.Response(

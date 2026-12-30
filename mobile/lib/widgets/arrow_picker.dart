@@ -3,15 +3,17 @@ import 'package:nepali_utils/nepali_utils.dart' show NepaliDateTime;
 
 import '../utils/format.dart';
 import '../utils/language.dart';
+import 'nepali_calendar.dart';
 
 /// A label between a back and a forward arrow. A null callback disables that arrow.
+/// For a day, the label is a button that opens a calendar.
 class ArrowPicker extends StatelessWidget {
   const ArrowPicker({
     super.key,
     required this.label,
     required this.onBack,
     required this.onForward,
-  });
+  }) : onPick = null;
 
   ArrowPicker.day({
     super.key,
@@ -19,36 +21,55 @@ class ArrowPicker extends StatelessWidget {
     required ValueChanged<NepaliDateTime> onChanged,
   }) : label = day == today ? tr('आज, ${dayLabel(day)}', 'Today, ${dayLabel(day)}') : dayLabel(day),
        onBack = (() => onChanged(addDays(day, -1))),
-       onForward = day.isBefore(today) ? (() => onChanged(addDays(day, 1))) : null;
+       onForward = day.isBefore(today) ? (() => onChanged(addDays(day, 1))) : null,
+       onPick = ((context) async {
+         final picked = await pickDay(context, day);
+         if (picked != null && picked != day && context.mounted) onChanged(picked);
+       });
 
   final String label;
   final VoidCallback? onBack;
   final VoidCallback? onForward;
+  final void Function(BuildContext context)? onPick;
 
   @override
-  Widget build(BuildContext context) => Row(
-    children: [
-      IconButton.filledTonal(
-        onPressed: onBack,
-        tooltip: tr('अघिल्लो', 'Previous'),
-        iconSize: 32,
-        icon: const Icon(Icons.chevron_left),
-      ),
-      Expanded(
-        child: Text(
-          label,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleLarge,
+  Widget build(BuildContext context) {
+    final text = Text(
+      label,
+      textAlign: TextAlign.center,
+      style: Theme.of(context).textTheme.titleLarge,
+    );
+    return Row(
+      spacing: 4,
+      children: [
+        IconButton.filledTonal(
+          onPressed: onBack,
+          tooltip: tr('अघिल्लो', 'Previous'),
+          iconSize: 32,
+          icon: const Icon(Icons.chevron_left),
         ),
-      ),
-      IconButton.filledTonal(
-        onPressed: onForward,
-        tooltip: tr('पछिल्लो', 'Next'),
-        iconSize: 32,
-        icon: const Icon(Icons.chevron_right),
-      ),
-    ],
-  );
+        Expanded(
+          child: switch (onPick) {
+            null => text,
+            final onPick => OutlinedButton.icon(
+              onPressed: () => onPick(context),
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              ),
+              icon: const Icon(Icons.calendar_month),
+              label: text,
+            ),
+          },
+        ),
+        IconButton.filledTonal(
+          onPressed: onForward,
+          tooltip: tr('पछिल्लो', 'Next'),
+          iconSize: 32,
+          icon: const Icon(Icons.chevron_right),
+        ),
+      ],
+    );
+  }
 }
 
 /// Chooses a day after today, with buttons for the usual waits so that a far one needs few taps.
