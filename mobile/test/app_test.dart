@@ -570,10 +570,12 @@ void main() {
     await tester.pumpAndSettle();
     await type('नाम वा कोड खोज्नुहोस्', 'ROYAL table');
     await tester.pump();
-    expect(find.textContaining('नयाँ थप्ने'), findsNothing); // it exists
+    expect(find.textContaining('नयाँ थप्ने'), findsOneWidget); // another design can share the name
     await type('नाम वा कोड खोज्नुहोस्', 'Royal');
     await tester.pump();
     await tap('“Royal” नयाँ थप्ने');
+    await tester.drag(find.byType(ListView), const Offset(0, -400));
+    await tester.pumpAndSettle();
     expect(find.widgetWithText(TextField, 'Royal'), findsOneWidget); // the new product's name
     await tester.pageBack();
     await tester.pumpAndSettle();
@@ -947,16 +949,29 @@ void main() {
     await tap('सेभ गर्नुहोस्');
     expect(sent, isEmpty);
     await type('के हो?', 'sofa');
-    await type('साइज वा सिट (नभए खाली छोड्नुहोस्)', '३');
+    await type('कोडमा साइज वा सिट', '३');
     expect(find.text('Garden sofa'), findsNothing);
     await type('कुन रङ?', 'Wood');
     expect(find.text('Garden sofa'), findsOneWidget);
     await type('नाम', 'Royal sofa');
+    await type('डिजाइन नं.', '०');
+    await tap('सेभ गर्नुहोस्');
+    expect(find.text('डिजाइन नं. मिलेन'), findsOneWidget);
+    await type('डिजाइन नं.', '५३');
+    expect(find.text('कोड: SO3W53'), findsOneWidget);
+    await type('साइज (नलेखे पनि हुन्छ)', '7x4');
     await type('एउटाको दाम (नलेखे पनि हुन्छ)', '२६०००');
     await tap('सेभ गर्नुहोस्');
     expect(sent, isEmpty); // it asks about the missing photo first
     await tap('हो, सेभ गर्ने');
-    expect(sent['/products'], {'name': 'Royal sofa', 'price': 26000, 'codePrefix': 'SO3W'});
+    expect(sent['/products']!.remove('requestId'), isNotNull);
+    expect(sent['/products'], {
+      'name': 'Royal sofa',
+      'size': '7x4',
+      'price': 26000,
+      'codePrefix': 'SO3W',
+      'designNo': 53,
+    });
 
     await tap('अरू थप्ने (मर्मत, भाडा)');
     await tap('बिल बनाउने');
@@ -965,7 +980,7 @@ void main() {
     await type('रकम', '५००');
     await type('अहिले तिरेको (नतिरे खाली छोड्नुहोस्)', '८५००');
     await tap('बिल बनाउने');
-    expect(find.textContaining('Dining chair: स्टकमा तयार १ वटा मात्र छ'), findsOneWidget);
+    expect(find.textContaining('Dining chair (CHW1): स्टकमा तयार १ वटा मात्र छ'), findsOneWidget);
     expect(find.textContaining('बाँकी रु ३०,०००'), findsOneWidget);
     await tap('हो, बनाउने');
     final body = sent['/bills']!;
@@ -1018,7 +1033,7 @@ void main() {
 
     await show(null);
     await save();
-    expect(sent, {'name': 'Door', 'price': 0});
+    expect(sent, {'name': 'Door', 'size': '', 'price': 0});
 
     await show('CHW1');
     expect(find.text('के हो?'), findsNothing);

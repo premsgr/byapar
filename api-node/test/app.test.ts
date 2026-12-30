@@ -406,8 +406,6 @@ test('material used for a project becomes its cost, and stock never goes below z
 test('bad stock entries are rejected', async () => {
   const [id, materialId] = [await addProduct('Sofa'), await addMaterial()]
   const projectId = await addProject(await addParty())
-  assert.equal((await call('POST', '/products', { name: ' sofa ' })).body.error, 'item_taken')
-  assert.equal((await call('PATCH', `/products/${await addProduct()}`, { name: 'SOFA' })).body.error, 'item_taken')
   assert.equal((await call('PATCH', '/products/999999', { name: 'x' })).status, 404)
   assert.equal((await move(id, null, null, 1)).body.error, 'same_stage')
   assert.equal((await move(id, null, 'parts', 1.5)).status, 400)
@@ -584,12 +582,33 @@ test('a new product gets the next code of its kind, and keeps it once billed', a
   assert.deepEqual([(await patch({})).body.code, (await patch({})).body.price], [code, 25000])
   assert.equal((await patch({ codePrefix: 'SO3W' })).body.code, code)
   assert.equal((await patch({ codePrefix: 'SO2W' })).body.code, 'SO2W1')
-  assert.equal((await call('PATCH', `/products/${sofas[1].body.id}`, { name: 'old APP sofa' })).body.error, 'item_taken')
 
   const items = [{ productId: id, quantity: 1, price: 1 }]
   assert.equal((await directBill(await addParty(), items)).status, 201)
   assert.equal((await patch({ codePrefix: 'SO4W' })).body.error, 'code_used')
   assert.equal((await patch({ price: 5 })).body.price, 5)
+})
+
+test('designs share a name, and keep the code and size they already had', async () => {
+  const add = (extra: object) => call('POST', '/products', { name: 'Sofa', codePrefix: 'SO3G', ...extra })
+  const first = (await add({ designNo: 53, size: ' 7x4 ' })).body
+  assert.deepEqual([first.code, first.size], ['SO3G53', '7x4'])
+  assert.equal((await add({ designNo: 53 })).body.error, 'code_taken')
+
+  // A retry corrects the product it already saved, instead of adding another.
+  const requestId = randomUUID()
+  const next = (await add({ requestId })).body
+  assert.equal(next.code, 'SO3G54')
+  const retried = await add({ requestId, size: '6x3' })
+  assert.deepEqual([retried.status, retried.body.id, retried.body.code, retried.body.size], [201, next.id, 'SO3G54', '6x3'])
+
+  const patch = (body: object) => call('PATCH', `/products/${next.id}`, { name: 'Sofa', ...body })
+  assert.equal((await patch({})).body.size, '6x3') // an older app does not send the size
+  assert.equal((await patch({ codePrefix: 'SO3G', designNo: 53 })).body.error, 'code_taken')
+  assert.equal((await patch({ codePrefix: 'SO3G', designNo: 60, size: '' })).body.code, 'SO3G60')
+  assert.equal((await patch({})).body.size, '')
+  assert.equal((await patch({ designNo: 61 })).status, 400)
+  assert.equal((await add({ designNo: 0 })).status, 400)
 })
 
 const directBill = (partyId: number, items: object[], extra = {}) =>

@@ -184,8 +184,8 @@ class _BillFormScreenState extends State<BillFormScreen> with ScreenActions {
       for (final p in products.values)
         if (wanted[p['id']]! > (p['painted'] as int))
           tr(
-            '${p['name']}: स्टकमा तयार ${number(p['painted'] as int)} वटा मात्र छ',
-            '${p['name']}: only ${number(p['painted'] as int)} ready in stock',
+            '${p['name']} (${p['code']}): स्टकमा तयार ${number(p['painted'] as int)} वटा मात्र छ',
+            '${p['name']} (${p['code']}): only ${number(p['painted'] as int)} ready in stock',
           ),
     ];
   }

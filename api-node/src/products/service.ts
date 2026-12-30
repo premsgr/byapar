@@ -2,8 +2,12 @@ import type { PoolClient } from 'pg'
 import { isFutureSql, photoNameSql } from '../common/sql.ts'
 import { transaction, type Db } from '../database/db.ts'
 
-/** codePrefix is the kind, size and colour, such as SO3W. The count after it is given here. */
-export type ProductDetails = { name: string; price?: number; codePrefix?: string }
+/**
+ * codePrefix is the kind, size and colour, such as SO3W. The design number after it is designNo,
+ * for furniture that already has a code, or else the next one.
+ */
+export type ProductDetails = { name: string; size?: string; price?: number; codePrefix?: string; designNo?: number }
+export type NewProduct = ProductDetails & { requestId?: string }
 /** from is null for newly made or found pieces, to is null for missing ones. */
 export type Move = {
   id: string
@@ -20,7 +24,7 @@ const countSql = (stage: string) => `(
   )::int as ${stage}`
 export const photoSql = photoNameSql('p')
 const productSql = `
-  select p.id, p.name, p.code, p.price::float8 as price, ${photoSql} as photo, m.*
+  select p.id, p.name, p.code, p.size, p.price::float8 as price, ${photoSql} as photo, m.*
   from products p cross join lateral (
     select ${['parts', 'joined', 'painted'].map(countSql).join(', ')}
     from product_moves where product_id = p.id and voided_at is null
@@ -56,46 +60,61 @@ async function nextCode(tx: PoolClient, prefix: string) {
   return rows[0].code as string
 }
 
-/** Null when the name is already used. */
-export async function createProduct(db: Db, { name, price = 0, codePrefix }: ProductDetails) {
-  const id = await transaction(db, async (tx) => {
-    const code = codePrefix ? await nextCode(tx, codePrefix) : null
-    const { rows } = await tx.query(
-      `insert into products (name, price, code) values ($1, $2, $3)
-       on conflict (lower(name)) do nothing returning id`,
-      [name.trim(), price, code],
-    )
-    return rows[0]?.id as number | undefined
-  })
-  return id ? getProduct(db, id) : null
+/** Returns the product, or an error code. */
+export async function createProduct(db: Db, { requestId, ...details }: NewProduct) {
+  const earlier = await db.query('select id from products where request_id = $1', [requestId])
+  if (earlier.rows[0]) {
+    // A retry. He may have corrected something since, so what he sent last counts.
+    const { id } = earlier.rows[0]
+    return (await updateProduct(db, id, details)) ?? getProduct(db, id)
+  }
+  const { name, size = '', price = 0, codePrefix, designNo } = details
+  try {
+    const id = await transaction(db, async (tx) => {
+      const code = codePrefix ? (designNo ? `${codePrefix}${designNo}` : await nextCode(tx, codePrefix)) : null
+      const { rows } = await tx.query(
+        'insert into products (name, size, price, code, request_id) values ($1, $2, $3, $4, $5) returning id',
+        [name.trim(), size.trim(), price, code, requestId],
+      )
+      return rows[0].id as number
+    })
+    return getProduct(db, id)
+  } catch (err) {
+    if ((err as { constraint?: string }).constraint === 'products_code_key') return 'code_taken'
+    throw err
+  }
 }
 
 /** Returns an error code, or null when saved. */
-export async function updateProduct(db: Db, id: string, { name, price, codePrefix }: ProductDetails) {
+export async function updateProduct(
+  db: Db,
+  id: string | number,
+  { name, size, price, codePrefix, designNo }: ProductDetails,
+) {
   try {
     return await transaction(db, async (tx) => {
       const old = (await tx.query('select code from products where id = $1 for update', [id])).rows[0]
       if (!old) return 'not_found'
       let code = old.code as string | null
-      if (codePrefix && code?.replace(/[0-9]+$/, '') !== codePrefix) {
+      const wanted = designNo ? `${codePrefix}${designNo}` : codePrefix
+      if (codePrefix && (designNo ? code : code?.replace(/[0-9]+$/, '')) !== wanted) {
         // Printed bills have the old code.
         const billed = await tx.query(
           `select 1 from bills where items @> jsonb_build_array(jsonb_build_object('productId', $1::int)) limit 1`,
           [id],
         )
         if (billed.rowCount) return 'code_used'
-        code = await nextCode(tx, codePrefix)
+        code = designNo ? `${codePrefix}${designNo}` : await nextCode(tx, codePrefix)
       }
-      await tx.query('update products set name = $2, price = coalesce($3, price), code = $4 where id = $1', [
-        id,
-        name.trim(),
-        price,
-        code,
-      ])
+      await tx.query(
+        `update products set name = $2, price = coalesce($3, price), code = $4, size = coalesce($5, size)
+         where id = $1`,
+        [id, name.trim(), price, code, size?.trim()],
+      )
       return null
     })
   } catch (err) {
-    if ((err as { code?: string }).code === '23505') return 'item_taken' // unique_violation
+    if ((err as { constraint?: string }).constraint === 'products_code_key') return 'code_taken'
     throw err
   }
 }

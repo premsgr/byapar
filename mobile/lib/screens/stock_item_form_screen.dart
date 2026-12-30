@@ -45,7 +45,12 @@ class _StockItemFormScreenState extends State<StockItemFormScreen> {
 
   /// The letters of the chosen kind and colour, which start and end the code.
   String? _kind, _colour;
-  final _size = TextEditingController();
+  final _codeSize = TextEditingController();
+  final _design = TextEditingController();
+  late final _size = TextEditingController(text: _old?['size'] as String?);
+
+  /// Sent with a new product, so that a retry does not add it twice.
+  final _requestId = newId();
 
   /// A product that has a code keeps it, unless he asks to change it.
   late bool _showCode = !widget.isMaterial && _old?['code'] == null;
@@ -58,14 +63,20 @@ class _StockItemFormScreenState extends State<StockItemFormScreen> {
   bool _busy = false;
 
   String get _typed => [
-    for (final field in [_name, _unit, _price, _size]) field.text,
+    for (final field in [_name, _unit, _price, _size, _codeSize, _design]) field.text,
     _kind,
     _colour,
   ].join('\n');
 
-  /// The code without its count, such as SO3W. Null while something is missing or wrong.
+  /// The number on furniture that already has a code. Null when empty or wrong.
+  int? get _designNo {
+    final design = int.tryParse(englishDigits(_design.text.trim()));
+    return design == null || design < 1 ? null : design;
+  }
+
+  /// The code without its design number, such as SO3W. Null while something is missing or wrong.
   String? get _prefix {
-    final size = englishDigits(_size.text.trim());
+    final size = englishDigits(_codeSize.text.trim());
     if (_kind == null || _colour == null || !RegExp(r'^[0-9]{0,3}$').hasMatch(size)) return null;
     return '$_kind$size$_colour';
   }
@@ -86,7 +97,7 @@ class _StockItemFormScreenState extends State<StockItemFormScreen> {
 
   @override
   void dispose() {
-    for (final field in [_name, _unit, _price, _size]) {
+    for (final field in [_name, _unit, _price, _size, _codeSize, _design]) {
       field.dispose();
     }
     super.dispose();
@@ -105,7 +116,11 @@ class _StockItemFormScreenState extends State<StockItemFormScreen> {
     }
     final prefix = _showCode ? _prefix : null;
     // Only an older product may be saved without a code, when he has not started choosing one.
-    final started = _kind != null || _colour != null || _size.text.trim().isNotEmpty;
+    final started =
+        _kind != null ||
+        _colour != null ||
+        _codeSize.text.trim().isNotEmpty ||
+        _design.text.trim().isNotEmpty;
     if (_showCode && prefix == null && (_old == null || started)) {
       return showMessage(
         context,
@@ -114,6 +129,9 @@ class _StockItemFormScreenState extends State<StockItemFormScreen> {
           'For the code, choose what it is and its colour',
         ),
       );
+    }
+    if (_showCode && _design.text.trim().isNotEmpty && _designNo == null) {
+      return showMessage(context, tr('डिजाइन नं. मिलेन', 'The design no. is not valid'));
     }
     if (_needsPhoto && _photo == null) {
       final question = tr(
@@ -128,8 +146,15 @@ class _StockItemFormScreenState extends State<StockItemFormScreen> {
     final path = widget.isMaterial ? '/materials' : '/products';
     final body = {
       'name': _name.text.trim(),
-      if (widget.isMaterial) 'unit': _unit.text.trim() else 'price': price,
-      'codePrefix': ?prefix,
+      if (widget.isMaterial)
+        'unit': _unit.text.trim()
+      else ...{
+        'size': _size.text.trim(),
+        'price': price,
+        'codePrefix': ?prefix,
+        if (prefix != null) 'designNo': ?_designNo,
+        if (_old == null) 'requestId': _requestId,
+      },
     };
     Json item;
     try {
@@ -193,6 +218,16 @@ class _StockItemFormScreenState extends State<StockItemFormScreen> {
             ),
           ),
           if (!widget.isMaterial) ...[
+            const SizedBox(height: 20),
+            TextField(
+              controller: _size,
+              maxLength: 50,
+              decoration: InputDecoration(
+                labelText: tr('साइज (नलेखे पनि हुन्छ)', 'Size (optional)'),
+                helperText: tr('जस्तै: 7x4', 'For example: 7x4'),
+                counterText: '',
+              ),
+            ),
             const SizedBox(height: 20),
             TextField(
               controller: _price,
@@ -298,22 +333,42 @@ class _StockItemFormScreenState extends State<StockItemFormScreen> {
       _option('kind', (letters) => _kind = letters),
       const SizedBox(height: 8),
       TextField(
-        controller: _size,
+        controller: _codeSize,
         maxLength: 3,
         keyboardType: TextInputType.number,
         onChanged: (_) => setState(() {}),
         decoration: InputDecoration(
-          labelText: tr('साइज वा सिट (नभए खाली छोड्नुहोस्)', 'Size or seats (leave empty if none)'),
-          helperText: tr('जस्तै: ३ सिटको सोफा भए ३', 'For example: 3 for a 3-seat sofa'),
+          labelText: tr('कोडमा साइज वा सिट', 'Size or seats in the code'),
+          helperText: tr(
+            'जस्तै: ३ सिटको सोफा भए ३। नभए खाली छोड्नुहोस्।',
+            'For example: 3 for a 3-seat sofa. Leave empty if none.',
+          ),
           counterText: '',
         ),
       ),
       const SizedBox(height: 20),
       _option('colour', (letters) => _colour = letters),
       const SizedBox(height: 8),
+      TextField(
+        controller: _design,
+        maxLength: 5,
+        keyboardType: TextInputType.number,
+        onChanged: (_) => setState(() {}),
+        decoration: InputDecoration(
+          labelText: tr('डिजाइन नं.', 'Design no.'),
+          helperText: tr(
+            'पहिल्यै कोड भए त्यसको नम्बर, जस्तै SO3G53 को ५३। नयाँ भए खाली छोड्नुहोस्।',
+            'If it already has a code, its last number, such as 53 in SO3G53. Leave empty if new.',
+          ),
+          counterText: '',
+        ),
+      ),
+      const SizedBox(height: 20),
       Text(
         prefix == null
             ? tr('कोड: छानेपछि आफैं बन्छ', 'Code: made for you once you choose')
+            : _designNo != null
+            ? tr('कोड: $prefix$_designNo', 'Code: $prefix$_designNo')
             : tr(
                 'कोड: $prefix र त्यसपछिको नम्बर आफैं बन्छ',
                 'Code: $prefix, followed by the next number',

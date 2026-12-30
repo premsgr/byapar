@@ -97,7 +97,7 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
             '${p['code'] ?? ''}'.toLowerCase().contains(englishDigits(typed)))
           p as Json,
     ];
-    final isNew = typed.isNotEmpty && !found.any((p) => '${p['name']}'.toLowerCase() == typed);
+    final isNew = typed.isNotEmpty;
     if (found.isEmpty && !isNew) {
       return Center(child: Text(tr('भेटिएन। तलबाट नयाँ थप्नुहोस्।', 'Not found. Add it below.')));
     }

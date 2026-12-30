@@ -9,14 +9,22 @@ import {
   updateProduct,
   voidMove,
   type Move,
+  type NewProduct,
   type ProductDetails,
 } from './service.ts'
 
-const body = object(['name'], {
+const details = {
   name: { type: 'string', pattern: '\\S', maxLength: 100 },
+  size: { type: 'string', maxLength: 50 },
   price: { ...money, minimum: 0 },
   // The kind, size and colour. The colour is required, so that the size and the count cannot run together.
   codePrefix: { type: 'string', pattern: '^[A-Z]{2,3}[0-9]{0,3}[A-Z]{1,2}$' },
+  // The number on furniture that already has a code. Without it the next one is given.
+  designNo: { type: 'integer', minimum: 1, maximum: 99_999 },
+}
+const body = (properties: object) => ({
+  ...object(['name'], properties),
+  dependencies: { designNo: ['codePrefix'] },
 })
 
 export function productRoutes(app: FastifyInstance, db: Db) {
@@ -28,14 +36,17 @@ export function productRoutes(app: FastifyInstance, db: Db) {
     async (req, reply) => (await getProduct(db, req.params.id)) ?? reply.code(404).send({ error: 'not_found' }),
   )
 
-  app.post<{ Body: ProductDetails }>('/products', { schema: { body } }, async (req, reply) => {
+  const newProduct = body({ ...details, requestId: uuid })
+  app.post<{ Body: NewProduct }>('/products', { schema: { body: newProduct } }, async (req, reply) => {
     const product = await createProduct(db, req.body)
-    return product ? reply.code(201).send(product) : reply.code(409).send({ error: 'item_taken' })
+    return typeof product === 'string'
+      ? reply.code(409).send({ error: product })
+      : reply.code(201).send(product)
   })
 
   app.patch<{ Params: { id: string }; Body: ProductDetails }>(
     '/products/:id',
-    { schema: { params: idParam, body } },
+    { schema: { params: idParam, body: body(details) } },
     async (req, reply) => {
       const error = await updateProduct(db, req.params.id, req.body)
       if (error) return reply.code(error === 'not_found' ? 404 : 409).send({ error })

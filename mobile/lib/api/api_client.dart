@@ -68,6 +68,10 @@ class ApiException implements Exception {
       'यो कोड बिलमा गइसक्यो। अब फेर्न मिल्दैन।',
       'This code is already on a bill and can no longer change.',
     ),
+    'code_taken' => tr(
+      'यो कोड अर्को सामानको हो। डिजाइन नं. फेर्नुहोस्।',
+      'Another product has this code. Change the design no.',
+    ),
     'no_code' => tr(
       'सामानको कोड छैन। स्टकमा गएर कोड राख्नुहोस्।',
       'The product has no code. Add one under Stock.',
