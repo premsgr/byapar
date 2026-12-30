@@ -117,7 +117,8 @@ There are two roles. The server decides what each one gets.
 - Making a bill brings the sale in the customer's balance up to the bill's total. Cancelling it takes that part out again.
 - While a bill counts, the project's items, customer and sales cannot change. Costs still can.
 - Numbers run in order within the Nepali fiscal year, which starts in Shrawan. A cancelled bill keeps its number.
-- A bill keeps its own copy of everything printed on it, so later changes to names, prices or product photos don't alter it.
+- A bill keeps its own copy of everything printed on it, so later changes to names, sizes, prices or product photos don't alter it.
+- The size printed is the one on the project's item, or else the product's.
 - The list of bills shows totals by month or fiscal year, without cancelled bills. The spreadsheets for the accountant, of bills, sales and purchases, list cancelled ones with no amounts.
 - A sale made with a bill is in both the bills and the sales spreadsheet, with its bill number. Don't add the two together.
 - Ask an accountant before using these as official tax bills: Nepal has rules on billing software and on numbering alongside a printed bill book.

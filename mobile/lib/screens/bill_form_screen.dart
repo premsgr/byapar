@@ -345,6 +345,8 @@ class _BillFormScreenState extends State<BillFormScreen> with ScreenActions {
                   [
                     item['name'],
                     if (item['code'] != null) item['code'],
+                    if ((item['size'] ?? '') != '')
+                      tr('साइज ${item['size']}', 'Size ${item['size']}'),
                     tr(
                       '${number(item['quantity'] as num)} वटा',
                       '${number(item['quantity'] as num)} pcs',
@@ -497,10 +499,15 @@ class _BillFormScreenState extends State<BillFormScreen> with ScreenActions {
                       children: [
                         Text(line.label, style: text.titleLarge),
                         Text(
-                          tr(
-                            'कोड ${product['code']}, स्टकमा तयार ${number(product['painted'] as int)} वटा',
-                            'Code ${product['code']}, ${number(product['painted'] as int)} ready in stock',
-                          ),
+                          [
+                            tr('कोड ${product['code']}', 'Code ${product['code']}'),
+                            if ((product['size'] ?? '') != '')
+                              tr('साइज ${product['size']}', 'Size ${product['size']}'),
+                            tr(
+                              'स्टकमा तयार ${number(product['painted'] as int)} वटा',
+                              '${number(product['painted'] as int)} ready in stock',
+                            ),
+                          ].join(', '),
                           style: text.bodyLarge,
                         ),
                       ],

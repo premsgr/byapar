@@ -49,6 +49,7 @@ class _BillScreenState extends State<BillScreen> with ScreenActions {
             [
               item['name'],
               if (item['code'] != null) item['code'],
+              if ((item['size'] ?? '') != '') tr('साइज ${item['size']}', 'Size ${item['size']}'),
               tr(
                 '${number(item['quantity'] as num)} वटा',
                 '${number(item['quantity'] as num)} pcs',

@@ -26,6 +26,7 @@ type Item = {
   amount: number
   productId?: number
   code?: string
+  size?: string
   /** The product's photo on the day of the bill. A replaced photo stays in the bucket, so it always prints the same. */
   photoKey?: string
 }
@@ -51,7 +52,8 @@ export type Bill = {
 const vatRate = 13
 
 /** What a line keeps of its product p; nothing when it has none. */
-const productSql = `jsonb_strip_nulls(jsonb_build_object('productId', p.id, 'code', p.code, 'photoKey', p.photo_key))`
+const productSql = `jsonb_strip_nulls(jsonb_build_object(
+  'productId', p.id, 'code', p.code, 'size', nullif(p.size, ''), 'photoKey', p.photo_key))`
 
 export async function getBusiness(db: Db) {
   const { rows } = await db.query(
@@ -167,7 +169,9 @@ export function createBill(db: Db, projectId: string, bill: NewBill) {
     const { rows } = await tx.query(
       `select jsonb_agg(
            jsonb_build_object('name', i.name, 'quantity', i.quantity, 'price', i.price, 'amount', i.amount)
-           || ${productSql} order by i.position
+           || ${productSql}
+           -- The size he agreed with the customer comes before the product's own.
+           || jsonb_strip_nulls(jsonb_build_object('size', nullif(i.size, ''))) order by i.position
          ) as items, coalesce(sum(i.amount), 0) as subtotal
        from project_items i left join products p on p.id = i.product_id where i.project_id = $1`,
       [projectId],

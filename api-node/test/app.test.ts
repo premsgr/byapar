@@ -731,6 +731,20 @@ test('a project item can be a product, whose code and photo go on the bill', asy
   assert.deepEqual(await counts(productId), [0, 0, 5]) // deliveries for a project are recorded in stock
 })
 
+test('a bill keeps the size it was made with, and the size on a project item comes first', async () => {
+  const customer = await addParty()
+  const { id: productId } = (await call('POST', '/products', { name: 'Table', codePrefix: 'TAB', size: '7x4' })).body
+  const line = { productId, quantity: 1, price: 100 }
+  const direct = (await directBill(customer, [line])).body.id
+  const items = [{ ...line, name: 'Table', size: '6x4' }, { ...line, name: 'Table' }]
+  const ofProject = (await makeBill(await addProject(customer, { items }))).body.id
+  await call('PATCH', `/products/${productId}`, { name: 'Table', size: '1x1' })
+  const sizes = async (id: string) => (await getBill(id)).items.map((i: { size: string }) => i.size)
+  assert.deepEqual([await sizes(direct), await sizes(ofProject)], [['7x4'], ['6x4', '7x4']])
+  const headers = { authorization: `Bearer ${token}` }
+  assert.equal((await app.inject({ url: `/bills/${direct}/pdf`, headers })).statusCode, 200)
+})
+
 test('two bills at once cannot take the same pieces, and bad ones change nothing', async () => {
   const customer = await addParty()
   const { id } = (await call('POST', '/products', { name: randomUUID(), codePrefix: 'BEW' })).body

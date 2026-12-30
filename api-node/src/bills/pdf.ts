@@ -84,7 +84,8 @@ export function billPdf(bill: Bill, photos: Map<string, Buffer>): Promise<Buffer
       count.format(i + 1),
       ...(hasPhotos ? [''] : []),
       ...(hasCodes ? [item.code ?? ''] : []),
-      item.name,
+      // On one line: pdfkit measures a line break wrongly and can cut off the text after it.
+      item.size ? `${item.name}, साइज: ${item.size}` : item.name,
       right(count.format(item.quantity)),
       right(money.format(item.price)),
       right(money.format(item.amount)),

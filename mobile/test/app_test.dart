@@ -878,7 +878,7 @@ void main() {
   ) async {
     final sent = <String, Map<String, dynamic>>{};
     const chair =
-        '{"id":1,"name":"Dining chair","code":"CHW1","price":3000,"parts":0,"joined":0,"painted":1}';
+        '{"id":1,"name":"Dining chair","code":"CHW1","size":"2x2","price":3000,"parts":0,"joined":0,"painted":1}';
     const sofa =
         '{"id":2,"name":"Garden sofa","code":"SO3W1","price":25000,"parts":0,"joined":0,"painted":0}';
     const newSofa =
@@ -886,7 +886,7 @@ void main() {
     const bill =
         '{"id":"b1","number":"2083/84-7","date":"2026-12-28","customerName":"Hari","subtotal":38500,'
         '"discount":0,"vatRate":0,"vat":0,"total":38500,"voided":false,'
-        '"items":[{"name":"Dining chair","code":"CHW1","quantity":4,"price":3000,"amount":12000}]}';
+        '"items":[{"name":"Dining chair","code":"CHW1","size":"2x2","quantity":4,"price":3000,"amount":12000}]}';
     final client = MockClient((request) async {
       final path = request.url.path;
       if (request.url.path == '/product-options') {
@@ -992,7 +992,7 @@ void main() {
     ]);
     expect(find.textContaining('२०८३/८४-७'), findsOneWidget);
     expect(find.text('हेर्ने / छाप्ने'), findsOneWidget);
-    expect(find.textContaining('CHW1'), findsOneWidget);
+    expect(find.textContaining('CHW1, साइज 2x2'), findsOneWidget);
   });
 
   testWidgets('an older product can keep having no code, or get one', (tester) async {
