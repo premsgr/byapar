@@ -11,7 +11,18 @@ import '../widgets/save_bar.dart';
 import '../widgets/unsaved_guard.dart';
 import '../utils/language.dart';
 
-/// The workshop's own details, printed at the top of every bill.
+/// What can be left off the bills. The names are the API's.
+Map<String, String> get _billParts => {
+  'logo': tr('लोगो', 'Logo'),
+  'phone': tr('पसलको फोन', 'Company phone'),
+  'pan': tr('PAN / VAT नम्बर', 'PAN / VAT number'),
+  'photo': tr('सामानको फोटो', 'Product photos'),
+  'code': tr('सामानको कोड', 'Product codes'),
+  'size': tr('साइज', 'Sizes'),
+  'signature': tr('हस्ताक्षर गर्ने ठाउँ', 'Place to sign'),
+};
+
+/// The workshop's own details, and which of them are printed on its bills.
 class BusinessScreen extends StatefulWidget {
   const BusinessScreen({super.key, required this.api, required this.business});
   final Api api;
@@ -27,12 +38,19 @@ class _BusinessScreenState extends State<BusinessScreen> {
   late final _phone = TextEditingController(text: widget.business['phone'] as String);
   late final _pan = TextEditingController(text: widget.business['pan'] as String);
   late bool _vatRegistered = widget.business['vatRegistered'] == true;
+  late final _hides = {...?(widget.business['billHides'] as List?)?.cast<String>()};
   late final String _before;
   late Json _logo = widget.business;
   bool _busy = false;
 
-  String get _typed =>
-      [_name.text, _address.text, _phone.text, _pan.text, _vatRegistered].join('\n');
+  String get _typed => [
+    _name.text,
+    _address.text,
+    _phone.text,
+    _pan.text,
+    _vatRegistered,
+    ..._hides.toList()..sort(),
+  ].join('\n');
 
   @override
   void initState() {
@@ -95,6 +113,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
         'phone': _phone.text.trim(),
         'pan': pan,
         'vatRegistered': _vatRegistered,
+        'billHides': _hides.toList(),
       });
       if (!mounted) return;
       showMessage(context, tr('सेभ भयो', 'Saved'));
@@ -135,8 +154,8 @@ class _BusinessScreenState extends State<BusinessScreen> {
           const SizedBox(height: 20),
           Text(
             tr(
-              'यो विवरण हरेक बिलको माथि छापिन्छ।',
-              'These details are printed at the top of every bill.',
+              'यो विवरण बिलको माथि छापिन्छ। के छाप्ने, तल छान्नुहोस्।',
+              'These details are printed at the top of your bills. Choose below what to print.',
             ),
           ),
           const SizedBox(height: 20),
@@ -189,6 +208,39 @@ class _BusinessScreenState extends State<BusinessScreen> {
                   )
                 : tr('बिलमा भ्याट थपिँदैन।', 'No VAT is added to bills.'),
           ),
+          const SizedBox(height: 28),
+          Text(
+            tr('बिलमा के छाप्ने?', 'Print on bills'),
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          Text(
+            tr(
+              'नयाँ बिलमा मात्र लागू हुन्छ। पुराना बिल जस्ताको तस्तै रहन्छन्।',
+              'Only for new bills. Bills already made stay as they are.',
+            ),
+          ),
+          const SizedBox(height: 8),
+          Card(
+            child: Column(
+              children: [
+                for (final MapEntry(key: part, value: label) in _billParts.entries)
+                  SwitchListTile(
+                    title: Text(label),
+                    value: !_hides.contains(part),
+                    onChanged: (shown) =>
+                        setState(() => shown ? _hides.remove(part) : _hides.add(part)),
+                  ),
+              ],
+            ),
+          ),
+          if (_vatRegistered && _hides.contains('pan'))
+            Text(
+              tr(
+                'भ्याट बिलमा दर्ता नम्बर चाहिन सक्छ। नछाप्नुअघि लेखापाललाई सोध्नुहोस्।',
+                'A VAT bill may need the registration number. Ask your accountant before leaving it off.',
+              ),
+              style: TextStyle(color: Theme.of(context).colorScheme.error),
+            ),
         ],
       ),
       bottomNavigationBar: SaveBar(

@@ -11,7 +11,18 @@ import * as sqls from './sqls.ts'
 
 export { getBill } from './sqls.ts'
 
-export type Business = { name: string; address: string; phone: string; pan: string; vatRegistered: boolean }
+/** What the owner can leave off his bills. For a new one, add it here, in pdf.ts and in the app's business_screen.dart. */
+export const billParts = ['logo', 'phone', 'pan', 'photo', 'code', 'size', 'signature'] as const
+export type BillPart = (typeof billParts)[number]
+export type Business = {
+  name: string
+  address: string
+  phone: string
+  pan: string
+  vatRegistered: boolean
+  /** Older apps do not send it, which keeps what was chosen. */
+  billHides?: BillPart[]
+}
 export type NewBill = {
   id: string
   date: string
@@ -42,7 +53,8 @@ export type Bill = {
   number: string
   date: string
   bsDate: string
-  seller: Omit<Business, 'vatRegistered'>
+  /** Bills from before there was a choice have no hides and no logoKey. */
+  seller: Omit<Business, 'vatRegistered' | 'billHides'> & { hides?: BillPart[]; logoKey?: string }
   customerName: string
   customerAddress: string
   customerPan: string
@@ -93,7 +105,14 @@ async function insertBill(
     ...bill,
     ...from,
     fiscalYear: fiscalYear(bill.bsDate),
-    seller: { name: business.name, address: business.address, phone: business.phone, pan: business.pan },
+    seller: {
+      name: business.name,
+      address: business.address,
+      phone: business.phone,
+      pan: business.pan,
+      hides: business.bill_hides,
+      logoKey: business.photo_key ?? undefined,
+    },
     vatRate: business.vat_registered ? vatRate : 0,
   })
 }

@@ -173,6 +173,33 @@ test('a bill prints the product photo it was made with, and a damaged one does n
   assert.deepEqual([await pictures(without), await pictures(withPhoto), await pictures(damaged)], [0, 1, 0])
 })
 
+test('the owner chooses what new bills print, and those already made keep their logo and choice', async () => {
+  const customer = await addParty()
+  const headers = signedIn()
+  const setLogo = (payload: Buffer) =>
+    app.inject({ method: 'PUT', url: '/business/photo', payload, headers: { ...headers, 'content-type': 'image/png' } })
+  const add = async () => (await directBill(customer, [{ name: 'Repair', quantity: 1, price: 5 }])).body.id as string
+  const logos = async (id: string) => {
+    const res = await app.inject({ url: `/bills/${id}/pdf`, headers })
+    assert.equal(res.statusCode, 200)
+    return res.rawPayload.toString('latin1').match(/\/Subtype \/Image/g)?.length ?? 0
+  }
+  await setLogo(Buffer.from(
+    'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADElEQVR42mP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC', 'base64',
+  ))
+  const all = await add()
+  const billHides = ['logo', 'phone', 'pan', 'photo', 'code', 'size', 'signature']
+  assert.deepEqual((await call('PUT', '/business', { ...seller, billHides })).body.billHides, billHides)
+  assert.equal((await call('PUT', '/business', { ...seller, billHides: ['total'] })).status, 400)
+  assert.deepEqual((await call('PUT', '/business', seller)).body.billHides, billHides) // an older app
+  const least = await add()
+  assert.deepEqual((await getBill(least)).seller.hides, billHides)
+  await call('PUT', '/business', { ...seller, billHides: [] })
+  await setLogo(Buffer.concat([Buffer.from('ffd8ff', 'hex'), Buffer.alloc(100)]))
+  const damaged = await add()
+  assert.deepEqual([await logos(all), await logos(least), await logos(damaged)], [1, 0, 0])
+})
+
 test('a project item can be a product, whose code and photo go on the bill', async () => {
   const customer = await addParty()
   const { id: productId, code } = (await call('POST', '/products', { name: randomUUID(), codePrefix: 'CUW' })).body

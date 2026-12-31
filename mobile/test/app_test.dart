@@ -11,6 +11,7 @@ import 'package:byapar/screens/attendance_screen.dart';
 import 'package:byapar/screens/bill_form_screen.dart';
 import 'package:byapar/screens/bills_screen.dart';
 import 'package:byapar/screens/business_picker_screen.dart';
+import 'package:byapar/screens/business_screen.dart';
 import 'package:byapar/screens/change_pin_screen.dart';
 import 'package:byapar/screens/employee_home_screen.dart';
 import 'package:byapar/screens/dues_screen.dart';
@@ -1243,6 +1244,42 @@ void main() {
     await tester.tap(find.text('पिन फेर्ने'));
     await tester.pumpAndSettle();
     expect(find.textContaining('एप राखिदिने'), findsOneWidget);
+  });
+
+  testWidgets('the owner turns off what he does not want on bills', (tester) async {
+    Json? sent;
+    final client = MockClient((request) async {
+      sent = jsonDecode(request.body) as Json;
+      return http.Response('{}', 200);
+    });
+    tester.view.physicalSize = const Size(1200, 5000);
+    addTearDown(tester.view.reset);
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme,
+        home: BusinessScreen(
+          api: Api(client: client),
+          business: const {
+            'name': 'Byapar',
+            'address': 'Butwal',
+            'phone': '',
+            'pan': '123456789',
+            'vatRegistered': true,
+            'vatRate': 13,
+            'photo': null,
+            'billHides': ['code'],
+          },
+        ),
+      ),
+    );
+    expect(find.textContaining('लेखापाललाई'), findsNothing);
+    await tester.tap(find.text('PAN / VAT नम्बर'));
+    await tester.tap(find.text('सामानको कोड')); // back on
+    await tester.pumpAndSettle();
+    expect(find.textContaining('लेखापाललाई'), findsOneWidget);
+    await tester.tap(find.text('सेभ गर्नुहोस्'));
+    await tester.pumpAndSettle();
+    expect(sent!['billHides'], ['pan']);
   });
 
   testWidgets('an owner opens a business, switches, and each request says which one it is for', (

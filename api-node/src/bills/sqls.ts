@@ -10,7 +10,7 @@ const productSql = `jsonb_strip_nulls(jsonb_build_object(
 
 export async function getBusiness(db: BusinessDb) {
   const { rows } = await db.query(
-    `select name, address, phone, pan, vat_registered as "vatRegistered", ${photoNameSql('business')} as photo,
+    `select name, address, phone, pan, vat_registered as "vatRegistered", bill_hides as "billHides", ${photoNameSql('business')} as photo,
        (select count(*) from public.business o where o.owner_id = business.owner_id) > 1 as "ownsSeveral"
      from public.business where id = $1`,
     [db.businessId],
@@ -18,15 +18,12 @@ export async function getBusiness(db: BusinessDb) {
   return rows[0]
 }
 
-export async function updateBusiness(db: BusinessDb, { name, address, phone, pan, vatRegistered }: Business) {
-  await db.query('update public.business set name = $1, address = $2, phone = $3, pan = $4, vat_registered = $5 where id = $6', [
-    name.trim(),
-    address.trim(),
-    phone.trim(),
-    pan,
-    vatRegistered,
-    db.businessId,
-  ])
+export async function updateBusiness(db: BusinessDb, { name, address, phone, pan, vatRegistered, billHides }: Business) {
+  await db.query(
+    `update public.business set name = $1, address = $2, phone = $3, pan = $4, vat_registered = $5,
+       bill_hides = coalesce($6, bill_hides) where id = $7`,
+    [name.trim(), address.trim(), phone.trim(), pan, vatRegistered, billHides, db.businessId],
+  )
 }
 
 export async function isToday(tx: PoolClient, date: string) {

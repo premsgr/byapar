@@ -3,6 +3,7 @@ import { date, id, money, object, pan, range, uuid, type Range } from '../common
 import type { Files } from '../storage/files.ts'
 import { billPdf } from './pdf.ts'
 import {
+  billParts,
   createBill,
   createDirectBill,
   getBill,
@@ -48,6 +49,7 @@ export function billRoutes(app: FastifyInstance, files: Files) {
           phone: { type: 'string', maxLength: 50 },
           pan: { type: 'string', pattern: '^[0-9]{9}$' },
           vatRegistered: { type: 'boolean' },
+          billHides: { type: 'array', uniqueItems: true, items: { enum: billParts } },
         }),
       },
     },
@@ -99,7 +101,8 @@ export function billRoutes(app: FastifyInstance, files: Files) {
     if (!bill) return reply.code(404).send({ error: 'not_found' })
     const photos = new Map<string, Buffer>()
     await Promise.all(
-      [...new Set(bill.items.flatMap((i) => i.photoKey ?? []))].map(async (key) => {
+      [...new Set([bill.seller.logoKey, ...bill.items.map((i) => i.photoKey)])].map(async (key) => {
+        if (!key) return
         try {
           photos.set(key, await files.get(key))
         } catch (err) {

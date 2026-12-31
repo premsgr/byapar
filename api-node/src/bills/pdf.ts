@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url'
 import PDFDocument from 'pdfkit'
-import type { Bill } from './service.ts'
+import type { Bill, BillPart } from './service.ts'
 
 const font = (weight: string) =>
   fileURLToPath(new URL(`../../fonts/NotoSansDevanagari-${weight}.ttf`, import.meta.url))
@@ -11,6 +11,7 @@ const plain = nepali({ useGrouping: false })
 const digits = (text: string) => text.replace(/\d/g, (d) => plain.format(Number(d)))
 
 const photoSize = 60
+const logoSize = 72
 const padding = 6
 
 /** The bill as an A4 page to print or send. photos has the pictures by their key. */
@@ -27,10 +28,31 @@ export function billPdf(bill: Bill, photos: Map<string, Buffer>): Promise<Buffer
     doc.font(weight).fontSize(size).text(text, { align })
 
   const { seller } = bill
-  line(seller.name, 20, 'bold', 'center')
-  line(seller.address, 11, 'regular', 'center')
-  if (seller.phone) line(`फोन: ${seller.phone}`, 11, 'regular', 'center')
-  line(`${bill.vatRate ? 'मू.अ.कर (VAT) दर्ता नं.' : 'स्थायी लेखा नं. (PAN)'}: ${seller.pan}`, 11, 'regular', 'center')
+  const shows = (part: BillPart) => !seller.hides?.includes(part)
+  const { left, right: rightMargin, top } = doc.page.margins
+  const logo = shows('logo') ? photos.get(seller.logoKey ?? '') : undefined
+  let inset = 0
+  if (logo) {
+    try {
+      doc.image(logo, left, top, { fit: [logoSize, logoSize] })
+      inset = logoSize + 12
+    } catch {
+      // A damaged logo must not stop the bill.
+    }
+  }
+  // The same space on both sides, so that the name stays in the middle and never runs over the logo.
+  const heading = (text: string, size = 11, weight = 'regular') =>
+    doc.font(weight).fontSize(size).text(text, left + inset, doc.y, {
+      align: 'center',
+      width: doc.page.width - left - rightMargin - 2 * inset,
+    })
+  doc.y = top
+  heading(seller.name, 20, 'bold')
+  heading(seller.address)
+  if (seller.phone && shows('phone')) heading(`फोन: ${seller.phone}`)
+  if (shows('pan')) heading(`${bill.vatRate ? 'मू.अ.कर (VAT) दर्ता नं.' : 'स्थायी लेखा नं. (PAN)'}: ${seller.pan}`)
+  doc.x = left
+  if (inset) doc.y = Math.max(doc.y, top + logoSize)
   doc.moveDown()
   line(bill.vatRate ? 'कर बीजक (Tax Invoice)' : 'बिल', 16, 'bold', 'center')
   if (bill.voided) doc.fillColor('#b00020') && line('रद्द भएको (Cancelled)', 16, 'bold', 'center').fillColor('black')
@@ -45,10 +67,10 @@ export function billPdf(bill: Bill, photos: Map<string, Buffer>): Promise<Buffer
   doc.moveDown()
 
   const right = (text: string) => ({ text, align: { x: 'right' as const, y: 'center' as const } })
-  const photoOf = (item?: Bill['items'][number]) => photos.get(item?.photoKey ?? '')
+  const photoOf = (item?: Bill['items'][number]) => (shows('photo') ? photos.get(item?.photoKey ?? '') : undefined)
   const hasPhotos = bill.items.some(photoOf)
   // Lines that are not products have no code.
-  const hasCodes = hasPhotos || bill.items.some((item) => item.code)
+  const hasCodes = shows('code') && (hasPhotos || bill.items.some((item) => item.code))
   const labelSpan = 4 + Number(hasCodes) + Number(hasPhotos)
   const totals: [string, number][] = [['जम्मा', bill.subtotal]]
   if (bill.discount) totals.push(['छुट', -bill.discount])
@@ -58,7 +80,7 @@ export function billPdf(bill: Bill, photos: Map<string, Buffer>): Promise<Buffer
   }
   const table = doc.font('regular').fontSize(11).table({
     columnStyles: hasPhotos
-      ? [30, photoSize + 2 * padding, 74, '*', 54, 82, 88]
+      ? [30, photoSize + 2 * padding, ...(hasCodes ? [74] : []), '*', 54, 82, 88]
       : hasCodes ? [36, 76, '*', 56, 88, 98] : [36, '*', 60, 100, 110],
     // The first row is the heading.
     rowStyles: (row) => (photoOf(bill.items[row - 1]) ? { minHeight: photoSize + 2 * padding } : {}),
@@ -85,7 +107,7 @@ export function billPdf(bill: Bill, photos: Map<string, Buffer>): Promise<Buffer
       ...(hasPhotos ? [''] : []),
       ...(hasCodes ? [item.code ?? ''] : []),
       // On one line: pdfkit measures a line break wrongly and can cut off the text after it.
-      item.size ? `${item.name}, साइज: ${item.size}` : item.name,
+      item.size && shows('size') ? `${item.name}, साइज: ${item.size}` : item.name,
       right(count.format(item.quantity)),
       right(money.format(item.price)),
       right(money.format(item.amount)),
@@ -112,9 +134,11 @@ export function billPdf(bill: Bill, photos: Map<string, Buffer>): Promise<Buffer
   ])
   table.end()
   doc.x = doc.page.margins.left
-  doc.moveDown(4)
-  line('..............................', 11, 'regular', 'right')
-  line('हस्ताक्षर', 11, 'regular', 'right')
+  if (shows('signature')) {
+    doc.moveDown(4)
+    line('..............................', 11, 'regular', 'right')
+    line('हस्ताक्षर', 11, 'regular', 'right')
+  }
   doc.end()
   return done
 }

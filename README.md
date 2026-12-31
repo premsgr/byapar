@@ -123,6 +123,7 @@ The server decides what each login gets.
 - While a bill counts, the project's items, customer and sales cannot change. Costs still can.
 - Numbers run in order within the Nepali fiscal year, which starts in Shrawan. A cancelled bill keeps its number.
 - A bill keeps its own copy of everything printed on it, so later changes to names, sizes, prices or product photos don't alter it.
+- The owner chooses in the company profile what is printed: the logo, phone, PAN or VAT number, product photos, codes, sizes and the place to sign. The choice and the logo are kept with each bill, so they apply only to new ones.
 - The size printed is the one on the project's item, or else the product's.
 - The list of bills shows totals by month or fiscal year, without cancelled bills. The spreadsheets for the accountant, of bills, sales and purchases, list cancelled ones with no amounts.
 - A sale made with a bill is in both the bills and the sales spreadsheet, with its bill number. Don't add the two together.
