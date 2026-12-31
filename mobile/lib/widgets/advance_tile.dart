@@ -74,9 +74,10 @@ class AdvanceTile extends StatelessWidget {
             if (isWaiting && actions.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: Row(
-                  spacing: 12,
-                  children: [for (final action in actions) Expanded(child: action)],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  spacing: 8,
+                  children: actions,
                 ),
               ),
           ],

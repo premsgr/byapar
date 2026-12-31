@@ -25,7 +25,7 @@ class _AdvanceRequestsScreenState extends State<AdvanceRequestsScreen> with Scre
     _requests = widget.api.get('/advance-requests');
   }
 
-  Future<void> _give(Json request) async {
+  Future<void> _giveLess(Json request) async {
     final asked = (request['amount'] as num).toDouble();
     final amount = await askNumber(
       context,
@@ -37,15 +37,17 @@ class _AdvanceRequestsScreenState extends State<AdvanceRequestsScreen> with Scre
       max: asked,
     );
     if (amount == null || amount == 0 || !mounted) return;
-    await run(
-      tr(
-        '${request['name']}\nपेस्की ${rupees(amount)}',
-        '${request['name']}\nAdvance ${rupees(amount)}',
-      ),
-      tr('हो, दिएँ', 'Yes, given'),
-      () => widget.api.post('/advance-requests/${request['id']}/give', {'amount': amount}),
-    );
+    await _give(request, amount);
   }
+
+  Future<void> _give(Json request, num amount) => run(
+    tr(
+      '${request['name']}\nपेस्की ${rupees(amount)}',
+      '${request['name']}\nAdvance ${rupees(amount)}',
+    ),
+    tr('हो, दिएँ', 'Yes, given'),
+    () => widget.api.post('/advance-requests/${request['id']}/give', {'amount': amount}),
+  );
 
   Future<void> _decline(Json request) => run(
     tr(
@@ -80,13 +82,17 @@ class _AdvanceRequestsScreenState extends State<AdvanceRequestsScreen> with Scre
                     r as Json,
                     api: widget.api,
                     actions: [
+                      FilledButton(
+                        onPressed: busy ? null : () => _give(r, r['amount'] as num),
+                        child: Text(tr('पैसा दिएँ', 'Money given')),
+                      ),
+                      OutlinedButton(
+                        onPressed: busy ? null : () => _giveLess(r),
+                        child: Text(tr('कम दिएँ', 'Gave less')),
+                      ),
                       OutlinedButton(
                         onPressed: busy ? null : () => _decline(r),
                         child: Text(tr('मिल्दैन', 'Decline')),
-                      ),
-                      FilledButton(
-                        onPressed: busy ? null : () => _give(r),
-                        child: Text(tr('पैसा दिएँ', 'Money given')),
                       ),
                     ],
                   ),

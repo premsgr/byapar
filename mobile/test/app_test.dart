@@ -7,7 +7,6 @@ import 'package:byapar/utils/format.dart';
 import 'package:byapar/utils/language.dart';
 import 'package:byapar/utils/letters.dart';
 import 'package:byapar/push.dart';
-import 'package:byapar/screens/advance_requests_screen.dart';
 import 'package:byapar/screens/attendance_screen.dart';
 import 'package:byapar/screens/bill_form_screen.dart';
 import 'package:byapar/screens/bills_screen.dart';
@@ -1493,6 +1492,11 @@ void main() {
     expect(find.text('Doctor'), findsOneWidget);
     expect(find.textContaining('रु ७०० पेस्की दिइसक्नुभयो'), findsOneWidget);
     await tap('पैसा दिएँ');
+    expect(find.textContaining('पेस्की रु ५,०००'), findsOneWidget); // all of it, without typing
+    await tester.tapAt(Offset.zero); // closes the question
+    await tester.pumpAndSettle();
+    expect(sent, null);
+    await tap('कम दिएँ');
     await tester.enterText(find.byType(TextField), '६०००');
     await tap('ठीक छ');
     expect(find.text('हो, दिएँ'), findsNothing); // more than asked
@@ -1895,9 +1899,7 @@ void main() {
     await tap('आज काममा');
     expect(find.byType(AttendanceScreen), findsOneWidget);
     await back();
-    await tap('जवाफ दिन बाँकी माग');
-    expect(find.byType(AdvanceRequestsScreen), findsOneWidget);
-    await back();
+    expect(find.text('जवाफ दिन बाँकी माग'), findsNothing); // the button below has the count
     await tap('दिनु छ');
     expect(find.text('Shyam'), findsOneWidget);
     expect(find.text('Hari'), findsNothing);

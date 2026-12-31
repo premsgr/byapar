@@ -234,16 +234,12 @@ class _HomeScreenState extends State<HomeScreen> with ScreenActions {
       clipBehavior: Clip.antiAlias,
       child: Column(
         children: [
-          pair(
-            figure(
+          // The figure's bottom margin needs a bounded height.
+          IntrinsicHeight(
+            child: figure(
               tr('आज काममा', 'Present today'),
               data == null ? null : _present(data.attendance),
               AttendanceScreen(api: widget.api),
-            ),
-            figure(
-              tr('जवाफ दिन बाँकी माग', 'Waiting requests'),
-              data == null ? null : number(data.waiting),
-              AdvanceRequestsScreen(api: widget.api),
             ),
           ),
           const Divider(),
