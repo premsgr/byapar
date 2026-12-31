@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../utils/format.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/loader.dart';
 import '../widgets/salary_month.dart';
@@ -95,7 +96,7 @@ class _EmployeeMonthScreenState extends State<EmployeeMonthScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BackdropScaffold(
     appBar: AppBar(title: Text(widget.name)),
     body: Loader(
       future: _data,

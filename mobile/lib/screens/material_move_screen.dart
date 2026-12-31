@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_client.dart';
 import '../utils/format.dart';
 import '../widgets/arrow_picker.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/save_bar.dart';
 import '../widgets/unsaved_guard.dart';
@@ -112,7 +113,7 @@ class _MaterialMoveScreenState extends State<MaterialMoveScreen> {
           _price.text != _startPrice ||
           _project != null,
       busy: _busy,
-      child: Scaffold(
+      child: BackdropScaffold(
         appBar: AppBar(
           title: Text(
             widget.isUse ? tr('प्रयोग भयो', 'Material used') : tr('सामान आयो', 'Material received'),

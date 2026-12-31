@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_client.dart';
 import '../utils/format.dart';
 import '../widgets/advance_tile.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/loader.dart';
 import '../widgets/screen_actions.dart';
@@ -59,7 +60,7 @@ class _AdvanceRequestsScreenState extends State<AdvanceRequestsScreen> with Scre
   );
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BackdropScaffold(
     appBar: AppBar(title: Text(tr('पेस्कीको माग', 'Advance requests'))),
     body: Loader(
       future: _requests,

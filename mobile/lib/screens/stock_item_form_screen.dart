@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_client.dart';
 import '../utils/format.dart';
 import '../utils/language.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/cached_photo.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/loader.dart';
@@ -192,7 +193,7 @@ class _StockItemFormScreenState extends State<StockItemFormScreen> {
   Widget build(BuildContext context) => UnsavedGuard(
     isChanged: () => _typed != _before || _photo != null,
     busy: _busy,
-    child: Scaffold(
+    child: BackdropScaffold(
       appBar: AppBar(
         title: Text(
           _old != null

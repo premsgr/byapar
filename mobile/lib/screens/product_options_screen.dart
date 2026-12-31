@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../utils/language.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/loader.dart';
 import '../widgets/product_option.dart';
 import '../widgets/screen_actions.dart';
@@ -35,7 +36,7 @@ class _ProductOptionsScreenState extends State<ProductOptionsScreen> with Screen
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BackdropScaffold(
     appBar: AppBar(title: Text(tr('सामानका किसिम र रङ', 'Product kinds and colours'))),
     body: Loader(
       future: _options,

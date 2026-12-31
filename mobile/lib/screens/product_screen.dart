@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../utils/format.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/history_tile.dart';
 import '../widgets/loader.dart';
@@ -104,7 +105,7 @@ class _ProductScreenState extends State<ProductScreen> with ScreenActions {
     future: _product,
     onRetry: () => setState(load),
     builder: (data) => _content(data as Json),
-    frame: (body) => Scaffold(
+    frame: (body) => BackdropScaffold(
       appBar: AppBar(title: Text(widget.name)),
       body: body,
     ),
@@ -112,7 +113,7 @@ class _ProductScreenState extends State<ProductScreen> with ScreenActions {
 
   Widget _content(Json product) {
     final moves = product['moves'] as List;
-    return Scaffold(
+    return BackdropScaffold(
       appBar: AppBar(
         title: Text(product['name'] as String),
         actions: [

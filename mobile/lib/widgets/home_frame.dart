@@ -5,6 +5,7 @@ import '../screens/business_screen.dart';
 import '../screens/product_options_screen.dart';
 import '../screens/settings_screen.dart';
 import '../utils/language.dart';
+import 'backdrop_scaffold.dart';
 import 'business_logo.dart';
 import 'dialogs.dart';
 import 'language_switch.dart';
@@ -66,7 +67,7 @@ class _HomeFrameState extends State<HomeFrame> {
   Widget build(BuildContext context) {
     final colours = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    return Scaffold(
+    return BackdropScaffold(
       appBar: AppBar(
         backgroundColor: colours.primary,
         foregroundColor: colours.onPrimary,

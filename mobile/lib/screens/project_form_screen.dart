@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../utils/format.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/product_photo.dart';
 import '../widgets/save_bar.dart';
@@ -200,7 +201,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
     return UnsavedGuard(
       isChanged: () => _typed != _before,
       busy: _busy,
-      child: Scaffold(
+      child: BackdropScaffold(
         appBar: AppBar(
           title: Text(
             _old == null

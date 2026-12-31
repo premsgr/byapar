@@ -1178,8 +1178,9 @@ void main() {
       return http.Response(switch (request.url.path) {
         '/me/month' =>
           '{"salary":{"due":2000,"carried":500,"overtime":0,"hours":8,"earned":1800,"advance":300,'
-              '"expense":0,"paid":0},"days":[{"date":"2026-12-20","hours":8}],'
-              '"payments":[{"id":"x","kind":"advance","amount":300,"paidOn":"2026-12-20","note":"","voided":false}]}',
+              '"expense":50,"paid":0},"days":[{"date":"2026-12-20","hours":8}],'
+              '"payments":[{"id":"y","kind":"expense","amount":50,"paidOn":"2026-12-20","note":"","voided":false},'
+              '{"id":"x","kind":"advance","amount":300,"paidOn":"2026-12-20","note":"","voided":false}]}',
         '/me/projects' =>
           '[{"id":"p1","name":"Hotel","note":"Palpa","done":false,"partyName":"Hari"}]',
         '/me/projects/p1' =>
@@ -1201,6 +1202,9 @@ void main() {
     await tap('मेरो तलब');
     expect(find.text('पाउन बाँकी रु २,०००'), findsOneWidget);
     expect(find.text('पेस्की रु ३००'), findsOneWidget);
+    // An expense from an older app is an advance too.
+    expect(find.text('पेस्की रु ५०'), findsOneWidget);
+    expect(find.text('− रु ३५०'), findsOneWidget);
     expect(find.text('तलब दिने'), findsNothing);
     expect(find.text('रद्द'), findsNothing);
     await tester.pageBack();
@@ -1656,6 +1660,21 @@ void main() {
     hours = '0'; // Everyone absent is saved too.
     await show(20, 0);
     expect(find.text('हाजिरी बाँकी'), findsNothing);
+  });
+
+  testWidgets('the language can be changed before signing in', (tester) async {
+    addTearDown(() => isEnglish.value = false);
+    FlutterSecureStorage.setMockInitialValues({});
+    await tester.pumpWidget(
+      ByaparApp(api: Api(client: MockClient((_) async => http.Response('[]', 200)))),
+    );
+    await tester.pumpAndSettle();
+    expect(find.text('भित्र जानुहोस्'), findsOneWidget);
+    await tester.enterText(find.byType(TextField).first, '9800000000');
+    await tester.tap(find.byTooltip('Change to English'));
+    await tester.pumpAndSettle();
+    expect(find.text('Sign in'), findsOneWidget);
+    expect(find.text('9800000000'), findsOneWidget); // typed work stays
   });
 
   testWidgets('the language changes on every open screen, and is kept', (tester) async {

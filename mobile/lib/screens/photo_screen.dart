@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/loader.dart';
 
 /// One photo, to look at closely.
@@ -32,7 +33,7 @@ class _PhotoScreenState extends State<PhotoScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BackdropScaffold(
     appBar: AppBar(title: Text(widget.title)),
     body: Loader(
       future: _photo,

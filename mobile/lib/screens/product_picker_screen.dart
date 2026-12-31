@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../utils/format.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/loader.dart';
 import '../widgets/product_tile.dart';
@@ -58,7 +59,7 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BackdropScaffold(
     appBar: AppBar(title: Text(tr('कुन सामान?', 'Which product?'))),
     body: Column(
       children: [

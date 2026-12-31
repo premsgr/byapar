@@ -39,7 +39,8 @@ test('an employee asks for an advance, which counts only once the owner gives it
 
   // An advance given the usual way meanwhile is pointed out. Giving twice at once records one, for what was really given.
   await pay(ram, 'advance', 700, nepalToday)
-  assert.deepEqual([(await listed(first.id)).name, (await listed(first.id)).givenSince], ['Ram', 700])
+  await pay(ram, 'expense', 50, nepalToday) // older apps: the same thing
+  assert.deepEqual([(await listed(first.id)).name, (await listed(first.id)).givenSince], ['Ram', 750])
   assert.equal((await answer(first.id, 'give', { amount: 0 })).status, 400)
   const given = await Promise.all([1, 2].map(() => answer(first.id, 'give', { amount: 3000 })))
   assert.deepEqual(given.map((r) => r.status).sort(), [200, 400])

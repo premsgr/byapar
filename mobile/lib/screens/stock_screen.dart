@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../utils/format.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/loader.dart';
 import '../widgets/product_photo.dart';
 import '../widgets/product_tile.dart';
@@ -60,7 +61,7 @@ class _StockScreenState extends State<StockScreen> with ScreenActions {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BackdropScaffold(
     appBar: AppBar(title: Text(tr('स्टक', 'Stock'))),
     body: Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,

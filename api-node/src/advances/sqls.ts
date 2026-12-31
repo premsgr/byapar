@@ -52,7 +52,7 @@ export async function listAdvances(db: BusinessDb) {
     // givenSince warns him when he already gave an advance the usual way, before he gives it twice.
     `select ${columnsSql}, e.id as "employeeId", e.name, ${photoNameSql('e')} as photo,
        (select coalesce(sum(a.amount), 0)::float8 from employee_payments a
-        where a.employee_id = r.employee_id and a.kind = 'advance' and a.voided_at is null
+        where a.employee_id = r.employee_id and a.kind <> 'salary' and a.voided_at is null
           and a.paid_on >= ${askedOnSql}) as "givenSince"
      from advance_requests r join employees e on e.id = r.employee_id
        left join employee_payments p on p.id = r.payment_id

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_client.dart';
 import '../utils/format.dart';
 import '../utils/language.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/cached_photo.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/employee_avatar.dart';
@@ -54,7 +55,7 @@ class _SettingsScreenState extends State<SettingsScreen> with ScreenActions {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BackdropScaffold(
     appBar: AppBar(title: Text(tr('सेटिङ', 'Settings'))),
     body: ListView(
       padding: const EdgeInsets.all(16),

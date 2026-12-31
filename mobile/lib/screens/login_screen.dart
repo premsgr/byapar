@@ -2,7 +2,9 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import '../api/api_client.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/dialogs.dart';
+import '../widgets/language_switch.dart';
 import '../utils/language.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -39,12 +41,19 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BackdropScaffold(
+    isSignIn: true,
     body: SafeArea(
       child: ListView(
-        padding: const EdgeInsets.fromLTRB(24, 72, 24, 24),
+        padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
         children: [
-          Text(tr('ब्यापार', 'Byapar'), style: Theme.of(context).textTheme.displaySmall),
+          const Align(alignment: Alignment.centerRight, child: LanguageSwitch(onDark: false)),
+          const SizedBox(height: 32),
+          Text(
+            tr('ब्यापार', 'Byapar'),
+            textAlign: TextAlign.center,
+            style: Theme.of(context).textTheme.displaySmall,
+          ),
           const SizedBox(height: 32),
           TextField(
             controller: _phone,

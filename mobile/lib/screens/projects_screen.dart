@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../utils/format.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/loader.dart';
 import '../widgets/save_bar.dart';
 import 'bills_screen.dart';
@@ -37,7 +38,7 @@ class _ProjectsScreenState extends State<ProjectsScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BackdropScaffold(
     appBar: AppBar(
       title: Text(tr('प्रोजेक्ट', 'Projects')),
       actions: [

@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_client.dart';
 import '../utils/format.dart';
 import '../utils/language.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/employee_avatar.dart';
 import '../widgets/photo_field.dart';
@@ -79,7 +80,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) => UnsavedGuard(
     isChanged: () => _name.text != widget.profile['name'] || _newPhone || _photo != null,
     busy: _busy,
-    child: Scaffold(
+    child: BackdropScaffold(
       appBar: AppBar(title: Text(tr('मेरो विवरण', 'My profile'))),
       body: ListView(
         padding: const EdgeInsets.all(16),

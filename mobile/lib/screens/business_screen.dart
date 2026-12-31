@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../utils/format.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/business_logo.dart';
 import '../widgets/cached_photo.dart';
 import '../widgets/dialogs.dart';
@@ -109,7 +110,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
   Widget build(BuildContext context) => UnsavedGuard(
     isChanged: () => _typed != _before,
     busy: _busy,
-    child: Scaffold(
+    child: BackdropScaffold(
       appBar: AppBar(title: Text(tr('पसलको विवरण', 'Company profile'))),
       body: ListView(
         padding: const EdgeInsets.all(16),

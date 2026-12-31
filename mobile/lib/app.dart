@@ -14,6 +14,7 @@ import 'screens/my_salary_screen.dart';
 import 'theme/app_theme.dart';
 import 'utils/format.dart';
 import 'utils/language.dart';
+import 'widgets/backdrop_scaffold.dart';
 import 'widgets/dialogs.dart';
 
 class ByaparApp extends StatefulWidget {
@@ -140,7 +141,7 @@ class _ByaparAppState extends State<ByaparApp> {
       scaffoldMessengerKey: _messenger,
       theme: appTheme,
       home: switch (_signedIn) {
-        null => const Scaffold(body: Center(child: CircularProgressIndicator())),
+        null => const BackdropScaffold(body: Center(child: CircularProgressIndicator())),
         false => LoginScreen(api: _api, onDone: () => _enter(true)),
         true when _api.isEmployee => EmployeeHomeScreen(api: _api),
         true when _api.businessId == null => BusinessPickerScreen(key: ObjectKey(_api), api: _api),

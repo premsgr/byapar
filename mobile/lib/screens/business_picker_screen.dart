@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../utils/language.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/language_switch.dart';
 import '../widgets/loader.dart';
@@ -38,7 +39,7 @@ class _BusinessPickerScreenState extends State<BusinessPickerScreen> {
   Widget build(BuildContext context) {
     final colours = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
-    return Scaffold(
+    return BackdropScaffold(
       // Like the home screen's: the language switch is made for this colour.
       appBar: AppBar(
         backgroundColor: colours.primary,

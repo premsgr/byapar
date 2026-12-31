@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../utils/format.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/call_button.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/loader.dart';
@@ -103,7 +104,7 @@ class _PartyScreenState extends State<PartyScreen> {
     future: _party,
     onRetry: () => setState(_load),
     builder: (data) => _content(data as Json),
-    frame: (body) => Scaffold(
+    frame: (body) => BackdropScaffold(
       appBar: AppBar(title: Text(widget.name)),
       body: body,
     ),
@@ -114,7 +115,7 @@ class _PartyScreenState extends State<PartyScreen> {
     final balance = party['balance'] as num;
     final entries = party['entries'] as List;
     final kind = balance < 0 ? 'paid' : 'received';
-    return Scaffold(
+    return BackdropScaffold(
       appBar: AppBar(
         title: Text(party['name'] as String),
         actions: [

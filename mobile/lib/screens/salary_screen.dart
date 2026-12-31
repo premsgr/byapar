@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_client.dart';
 import '../utils/format.dart';
 import '../widgets/arrow_picker.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/employee_avatar.dart';
 import '../widgets/loader.dart';
 import 'employee_month_screen.dart';
@@ -36,7 +37,7 @@ class _SalaryScreenState extends State<SalaryScreen> {
   });
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BackdropScaffold(
     appBar: AppBar(title: Text(tr('तलब', 'Salary'))),
     body: Column(
       children: [

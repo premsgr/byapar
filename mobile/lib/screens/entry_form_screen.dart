@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_client.dart';
 import '../utils/format.dart';
 import '../widgets/arrow_picker.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/photo_picker.dart';
 import '../widgets/save_bar.dart';
@@ -284,7 +285,7 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
     return UnsavedGuard(
       isChanged: _isChanged,
       busy: _busy,
-      child: Scaffold(
+      child: BackdropScaffold(
         appBar: AppBar(title: Text(entryKinds[widget.kind]!)),
         body: ListView(
           padding: const EdgeInsets.all(16),

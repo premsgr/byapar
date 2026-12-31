@@ -9,6 +9,7 @@ The user is one workshop owner, not used to apps, reading Nepali or English on a
 - **Don't add or remove widgets above a text field while he types in it.** It loses focus and the keyboard closes.
 - **Never lose typed work.** Leaving a screen with unsaved changes asks first, with `UnsavedGuard`.
 - **Colours and component styles** go in `lib/theme/app_theme.dart`, not in screens: deep green, a light grey page, and white cards with thin borders. Take text styles from `Theme.of(context).textTheme`.
+- **Every screen** uses `BackdropScaffold`, not `Scaffold`, for the icons in the background.
 - **People** are shown with `EmployeeAvatar`, wherever an employee is listed.
 - **Numbers, money and dates** go through `lib/utils/format.dart`, which follows the language. The calendar is always Nepali.
 - **Screens that load and act on data** use the `ScreenActions` mixin: `load`, `open`, `run`.

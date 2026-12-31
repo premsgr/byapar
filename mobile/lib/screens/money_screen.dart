@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../utils/format.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/loader.dart';
 import 'entries_screen.dart';
 import 'entry_form_screen.dart';
@@ -45,7 +46,7 @@ class _MoneyScreenState extends State<MoneyScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BackdropScaffold(
     appBar: AppBar(title: Text(tr('किनबेच', 'Purchases & sales'))),
     body: Loader(
       future: _parties,

@@ -1,6 +1,6 @@
 # Byapar
 
-Phone app for furniture workshops, in Nepali and English: attendance, advances, expenses and monthly salary (phase 1), purchases, sales and bill photos (phase 2), projects with their costs and profit (phase 3), stock (phase 4), and bills as PDF (phase 5).
+Phone app for furniture workshops, in Nepali and English: attendance, advances and monthly salary (phase 1), purchases, sales and bill photos (phase 2), projects with their costs and profit (phase 3), stock (phase 4), and bills as PDF (phase 5).
 
 One installation holds many businesses. An admin creates each business and its owner in the admin app, and the owner does the rest on the phone. The API, the phone app and the admin app are separate and communicate only over HTTP.
 
@@ -60,7 +60,8 @@ The server decides what each login gets.
 
 - Pay for a day = hours × daily rate ÷ 8. Overtime has the same rate.
 - Each day keeps the rate it was saved with, so a raise does not change old days.
-- Salary = last balance + earned − advances − expenses. Anything left, or taken in excess, moves to the next month.
+- Salary = last balance + earned − advances. Anything left, or taken in excess, moves to the next month.
+- Money an employee takes for expenses is an advance too. Older apps record it as `expense`, which is deducted the same way.
 - The owner's phone is notified of a new request, and the employee's of the answer and when their salary is paid, once [Firebase is set up](docs/deployment.md#phone-notifications). Notifications never contain a name or an amount.
 - An advance can also be given on the attendance page. It is a new advance on that day, added to any already given. The day and its advances are saved together or not at all.
 - If nobody's attendance is saved by 6 pm Nepal time, the owner's home page shows it and their phone is notified. This also happens on holidays, which the app doesn't know.

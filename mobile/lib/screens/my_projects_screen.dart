@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../utils/format.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/loader.dart';
 import '../widgets/product_photo.dart';
 import '../widgets/screen_actions.dart';
@@ -25,7 +26,7 @@ class _MyProjectsScreenState extends State<MyProjectsScreen> with ScreenActions 
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BackdropScaffold(
     appBar: AppBar(title: Text(tr('प्रोजेक्ट', 'Projects'))),
     body: Loader(
       future: _projects,
@@ -91,7 +92,7 @@ class _MyProjectScreenState extends State<_MyProjectScreen> with ScreenActions {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BackdropScaffold(
     appBar: AppBar(title: Text(widget.name)),
     body: Loader(
       future: _project,

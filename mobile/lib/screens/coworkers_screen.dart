@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/call_button.dart';
 import '../widgets/employee_avatar.dart';
 import '../widgets/loader.dart';
@@ -25,7 +26,7 @@ class _CoworkersScreenState extends State<CoworkersScreen> with ScreenActions {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BackdropScaffold(
     appBar: AppBar(title: Text(tr('कामदार', 'Employees'))),
     body: Loader(
       future: _coworkers,

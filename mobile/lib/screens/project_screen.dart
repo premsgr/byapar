@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_client.dart';
 import '../utils/format.dart';
 import '../widgets/amount_line.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/bill_tile.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/history_tile.dart';
@@ -50,7 +51,7 @@ class _ProjectScreenState extends State<ProjectScreen> with ScreenActions {
     future: _project,
     onRetry: () => setState(load),
     builder: (data) => _content(data as Json),
-    frame: (body) => Scaffold(
+    frame: (body) => BackdropScaffold(
       appBar: AppBar(title: Text(widget.name)),
       body: body,
     ),
@@ -79,7 +80,7 @@ class _ProjectScreenState extends State<ProjectScreen> with ScreenActions {
     String paymentLabel(Json e) => '${entryKinds[e['kind']]} ${rupees(e['amount'] as num)}';
     String costLabel(Json c) => '${costKinds[c['kind']]} ${rupees(c['amount'] as num)}';
 
-    return Scaffold(
+    return BackdropScaffold(
       appBar: AppBar(
         title: Text(project['name'] as String),
         actions: [

@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../utils/format.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/call_button.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/employee_avatar.dart';
@@ -49,7 +50,7 @@ class _EmployeesScreenState extends State<EmployeesScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BackdropScaffold(
     appBar: AppBar(title: Text(tr('कामदार', 'Employees'))),
     body: Loader(
       future: _employees,
@@ -238,7 +239,7 @@ class _EmployeeFormState extends State<EmployeeForm> {
     return UnsavedGuard(
       isChanged: () => _typed != _before || _photo != null,
       busy: _busy,
-      child: Scaffold(
+      child: BackdropScaffold(
         appBar: AppBar(
           title: Text(_old == null ? tr('नयाँ कामदार', 'New employee') : tr('कामदार', 'Employees')),
         ),

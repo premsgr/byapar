@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../utils/format.dart';
 import '../utils/language.dart';
 import '../widgets/arrow_picker.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/call_button.dart';
 import '../widgets/loader.dart';
 import '../widgets/save_bar.dart';
@@ -81,7 +82,7 @@ class _DuesScreenState extends State<DuesScreen> with ScreenActions {
   String _title(Json reminder) => '${reminder['partyName']}\n${rupees(reminder['amount'] as num)}';
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BackdropScaffold(
     appBar: AppBar(title: Text(tr('पाउनु र दिनु पर्ने', 'To receive and to pay'))),
     body: Loader(
       future: _data,

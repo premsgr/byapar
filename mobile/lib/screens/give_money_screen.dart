@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_client.dart';
 import '../utils/format.dart';
 import '../widgets/arrow_picker.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/employee_avatar.dart';
 import '../widgets/loader.dart';
@@ -24,7 +25,6 @@ class _GiveMoneyScreenState extends State<GiveMoneyScreen> {
   final _note = TextEditingController();
   var _id = newId();
   var _day = today;
-  var _kind = 'advance';
   Json? _employee;
   bool _busy = false;
 
@@ -56,10 +56,9 @@ class _GiveMoneyScreenState extends State<GiveMoneyScreen> {
     if (amount == null || amount <= 0) {
       return showMessage(context, tr('रकम लेख्नुहोस्', 'Enter the amount'));
     }
-    final kind = _kind == 'advance' ? tr('पेस्की', 'Advance') : tr('खर्च', 'Expense');
     if (!await confirm(
       context,
-      '${employee['name']}\n$kind ${rupees(amount)}',
+      '${employee['name']}\n${tr('पेस्की', 'Advance')} ${rupees(amount)}',
       yes: tr('हो, दिएँ', 'Yes, given'),
     )) {
       return;
@@ -71,7 +70,7 @@ class _GiveMoneyScreenState extends State<GiveMoneyScreen> {
       await widget.api.post('/payments', {
         'id': _id,
         'employeeId': employee['id'],
-        'kind': _kind,
+        'kind': 'advance',
         'amount': amount,
         'paidOn': apiDate(_day),
         'note': _note.text.trim(),
@@ -91,8 +90,8 @@ class _GiveMoneyScreenState extends State<GiveMoneyScreen> {
   Widget build(BuildContext context) => UnsavedGuard(
     isChanged: () => _employee != null || _amount.text.isNotEmpty || _note.text.isNotEmpty,
     busy: _busy,
-    child: Scaffold(
-      appBar: AppBar(title: Text(tr('पेस्की / खर्च', 'Advance / expense'))),
+    child: BackdropScaffold(
+      appBar: AppBar(title: Text(tr('पेस्की', 'Advance'))),
       body: Loader(
         future: _employees,
         onRetry: () => setState(_load),
@@ -117,15 +116,6 @@ class _GiveMoneyScreenState extends State<GiveMoneyScreen> {
                   ),
               ],
               onChanged: (value) => setState(() => _employee = value),
-            ),
-            const SizedBox(height: 20),
-            SegmentedButton(
-              segments: [
-                ButtonSegment(value: 'advance', label: Text(tr('पेस्की', 'Advance'))),
-                ButtonSegment(value: 'expense', label: Text(tr('खर्च', 'Expense'))),
-              ],
-              selected: {_kind},
-              onSelectionChanged: (value) => setState(() => _kind = value.first),
             ),
             const SizedBox(height: 20),
             TextField(

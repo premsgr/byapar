@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../utils/format.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/history_tile.dart';
 import '../widgets/loader.dart';
@@ -81,7 +82,7 @@ class _MaterialScreenState extends State<MaterialScreen> with ScreenActions {
     future: _material,
     onRetry: () => setState(load),
     builder: (data) => _content(data as Json),
-    frame: (body) => Scaffold(
+    frame: (body) => BackdropScaffold(
       appBar: AppBar(title: Text(widget.name)),
       body: body,
     ),
@@ -102,7 +103,7 @@ class _MaterialScreenState extends State<MaterialScreen> with ScreenActions {
       '${number(m['quantity'] as num)} $unit ${_kinds[m['kind']]}${m['price'] == 0 ? '' : '\nat ${rupees(m['price'] as num)} each'}',
     );
 
-    return Scaffold(
+    return BackdropScaffold(
       appBar: AppBar(
         title: Text(material['name'] as String),
         actions: [

@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_client.dart';
 import '../utils/format.dart';
 import '../widgets/amount_line.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/bill_tile.dart';
 import '../widgets/loader.dart';
 import '../widgets/screen_actions.dart';
@@ -27,7 +28,7 @@ class _BillScreenState extends State<BillScreen> with ScreenActions {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BackdropScaffold(
     appBar: AppBar(title: Text(tr('बिल', 'Bill'))),
     body: Loader(
       future: _bill,

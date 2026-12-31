@@ -7,7 +7,7 @@ This file is for every coding agent working in this repo, not only Claude. Read 
 
 ## What this repo is
 
-A phone app for the owners of furniture workshops: attendance, advances, expenses, monthly salary, purchases, sales, bill photos, project costs, stock and bills, in Nepali and English. There are many businesses, each with its own Postgres schema. An owner sees everything in their own businesses, and can have several. The admin app creates businesses and owners, and sees nothing inside them. Employees can have a login that reads their own pay, their coworkers' names and the projects without money, can ask for an advance, and can change their own photo and PIN. The parts talk to each other **only over HTTP**.
+A phone app for the owners of furniture workshops: attendance, advances, monthly salary, purchases, sales, bill photos, project costs, stock and bills, in Nepali and English. There are many businesses, each with its own Postgres schema. An owner sees everything in their own businesses, and can have several. The admin app creates businesses and owners, and sees nothing inside them. Employees can have a login that reads their own pay, their coworkers' names and the projects without money, can ask for an advance, and can change their own photo and PIN. The parts talk to each other **only over HTTP**.
 
 | Part | Stack | Port | Purpose |
 | --- | --- | --- | --- |

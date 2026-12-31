@@ -2,28 +2,26 @@ import 'package:material_ui/material_ui.dart';
 
 import '../utils/language.dart';
 
-/// Changes between Nepali and English, for the dark header.
+/// Changes between Nepali and English.
 class LanguageSwitch extends StatelessWidget {
-  const LanguageSwitch({super.key});
+  const LanguageSwitch({super.key, this.onDark = true});
+
+  /// Whether it is on the dark header or on a light page.
+  final bool onDark;
 
   @override
   Widget build(BuildContext context) {
     final colours = Theme.of(context).colorScheme;
+    final ink = onDark ? colours.onPrimary : colours.primary;
+    final paper = onDark ? colours.primary : colours.onPrimary;
     Widget part(String label, bool chosen) => Container(
       constraints: const BoxConstraints(minWidth: 38, minHeight: 34),
       alignment: Alignment.center,
-      decoration: BoxDecoration(
-        color: chosen ? colours.onPrimary : null,
-        borderRadius: BorderRadius.circular(7),
-      ),
+      decoration: BoxDecoration(color: chosen ? ink : null, borderRadius: BorderRadius.circular(7)),
       child: Text(
         label,
         textScaler: TextScaler.noScaling,
-        style: TextStyle(
-          fontSize: 15,
-          fontWeight: FontWeight.w700,
-          color: chosen ? colours.primary : colours.onPrimary,
-        ),
+        style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700, color: chosen ? paper : ink),
       ),
     );
     return Tooltip(
@@ -35,7 +33,8 @@ class LanguageSwitch extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 7),
           child: DecoratedBox(
             decoration: BoxDecoration(
-              border: Border.all(color: colours.onPrimary.withValues(alpha: 0.6)),
+              color: paper,
+              border: Border.all(color: ink.withValues(alpha: 0.6)),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Row(

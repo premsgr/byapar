@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_client.dart';
 import '../utils/format.dart';
 import '../widgets/amount_line.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/loader.dart';
 import '../widgets/product_photo.dart';
@@ -285,7 +286,7 @@ class _BillFormScreenState extends State<BillFormScreen> with ScreenActions {
       future: _business,
       onRetry: () => setState(load),
       builder: (data) => _content(data as Json),
-      frame: (body) => Scaffold(
+      frame: (body) => BackdropScaffold(
         appBar: AppBar(title: Text(tr('बिल बनाउने', 'Make bill'))),
         body: body,
       ),
@@ -298,7 +299,7 @@ class _BillFormScreenState extends State<BillFormScreen> with ScreenActions {
     final totals = _totals(business);
     void openBusiness() => open(BusinessScreen(api: widget.api, business: business));
     if (!ready) {
-      return Scaffold(
+      return BackdropScaffold(
         appBar: AppBar(title: Text(tr('बिल बनाउने', 'Make bill'))),
         body: Center(
           child: Padding(
@@ -319,7 +320,7 @@ class _BillFormScreenState extends State<BillFormScreen> with ScreenActions {
         ),
       );
     }
-    return Scaffold(
+    return BackdropScaffold(
       appBar: AppBar(title: Text(tr('बिल बनाउने', 'Make bill'))),
       // Not a ListView: every line must stay in place while he scrolls between fields.
       body: SingleChildScrollView(

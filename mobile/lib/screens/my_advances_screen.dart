@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_client.dart';
 import '../utils/format.dart';
 import '../widgets/advance_tile.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/loader.dart';
 import '../widgets/save_bar.dart';
 import '../widgets/screen_actions.dart';
@@ -81,7 +82,7 @@ class _MyAdvancesScreenState extends State<MyAdvancesScreen> with ScreenActions 
     },
   );
 
-  Widget _frame(Widget body, {Widget? bar}) => Scaffold(
+  Widget _frame(Widget body, {Widget? bar}) => BackdropScaffold(
     appBar: AppBar(title: Text(tr('पेस्की', 'Advance'))),
     body: body,
     bottomNavigationBar: bar,

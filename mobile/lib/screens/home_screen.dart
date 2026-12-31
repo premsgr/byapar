@@ -123,7 +123,7 @@ class _HomeScreenState extends State<HomeScreen> with ScreenActions {
                   ),
                   HomeButton(
                     Icons.payments,
-                    tr('पेस्की / खर्च', 'Advance / expense'),
+                    tr('पेस्की', 'Advance'),
                     () => open(GiveMoneyScreen(api: api)),
                   ),
                   HomeButton(

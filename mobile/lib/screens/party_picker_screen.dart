@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/loader.dart';
 import '../widgets/save_bar.dart';
 import 'party_form_screen.dart';
@@ -46,7 +47,7 @@ class _PartyPickerScreenState extends State<PartyPickerScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BackdropScaffold(
     appBar: AppBar(title: Text(tr('कोसँग?', 'With whom?'))),
     body: Column(
       children: [

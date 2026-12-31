@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
 import '../utils/format.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/save_bar.dart';
 import '../widgets/unsaved_guard.dart';
@@ -100,7 +101,7 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
   Widget build(BuildContext context) => UnsavedGuard(
     isChanged: () => _phone.text != _startPhone || _pin.text.isNotEmpty,
     busy: _busy,
-    child: Scaffold(
+    child: BackdropScaffold(
       appBar: AppBar(title: Text(widget.name)),
       body: ListView(
         padding: const EdgeInsets.all(16),

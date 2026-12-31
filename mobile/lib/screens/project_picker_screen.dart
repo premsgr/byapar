@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/loader.dart';
 import '../utils/language.dart';
 
@@ -28,7 +29,7 @@ class _ProjectPickerScreenState extends State<ProjectPickerScreen> {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BackdropScaffold(
     appBar: AppBar(title: Text(tr('कुन प्रोजेक्ट?', 'Which project?'))),
     body: Loader(
       future: _projects,

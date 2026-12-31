@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_client.dart';
 import '../utils/format.dart';
 import '../widgets/arrow_picker.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/employee_avatar.dart';
 import '../widgets/loader.dart';
@@ -173,7 +174,7 @@ class _AttendanceScreenState extends State<AttendanceScreen> {
   Widget build(BuildContext context) => UnsavedGuard(
     isChanged: () => _changed,
     busy: _busy,
-    child: Scaffold(
+    child: BackdropScaffold(
       appBar: AppBar(title: Text(tr('हाजिरी', 'Attendance'))),
       body: Column(
         children: [

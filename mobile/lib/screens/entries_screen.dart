@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../utils/csv.dart';
 import '../utils/format.dart';
 import '../widgets/amount_line.dart';
+import '../widgets/backdrop_scaffold.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/loader.dart';
 import '../widgets/period_picker.dart';
@@ -87,7 +88,7 @@ class _EntriesScreenState extends State<EntriesScreen> with ScreenActions {
   }
 
   @override
-  Widget build(BuildContext context) => Scaffold(
+  Widget build(BuildContext context) => BackdropScaffold(
     appBar: AppBar(
       title: Text(
         widget.isSale ? tr('सबै बेचेको', 'All sales') : tr('सबै किनेको', 'All purchases'),
