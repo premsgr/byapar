@@ -10,6 +10,7 @@ import '../widgets/home_frame.dart';
 import '../widgets/screen_actions.dart';
 import 'advance_requests_screen.dart';
 import 'attendance_screen.dart';
+import 'bills_screen.dart';
 import 'dues_screen.dart';
 import 'employees_screen.dart';
 import 'give_money_screen.dart';
@@ -146,6 +147,11 @@ class _HomeScreenState extends State<HomeScreen> with ScreenActions {
                     Icons.chair_alt,
                     tr('प्रोजेक्ट', 'Projects'),
                     () => open(ProjectsScreen(api: api)),
+                  ),
+                  HomeButton(
+                    Icons.receipt_long,
+                    tr('बिल', 'Bills'),
+                    () => open(BillsScreen(api: api)),
                   ),
                   HomeButton(
                     Icons.inventory_2,

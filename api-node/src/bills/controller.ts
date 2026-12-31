@@ -79,6 +79,7 @@ export function billRoutes(app: FastifyInstance, files: Files) {
           partyId: id,
           items: { type: 'array', minItems: 1, maxItems: 100, items: line },
           settled: { ...money, minimum: 0 },
+          project: object(['id', 'name'], { id: uuid, name: { type: 'string', pattern: '\\S', maxLength: 100 } }),
         }),
       },
     },

@@ -937,7 +937,7 @@ void main() {
     expect(find.text('Palpa'), findsOneWidget);
 
     // An existing product, found by its code, fills in its price.
-    await tap('सामान थप्ने');
+    await tap('मेरा सामानबाट थप्ने');
     await type('नाम वा कोड खोज्नुहोस्', 'chw');
     expect(find.text('Garden sofa'), findsNothing);
     await tap('Dining chair');
@@ -945,7 +945,7 @@ void main() {
     await type('कति वटा', '४');
 
     // A new one: the same kind is offered first, then the server gives the code.
-    await tap('सामान थप्ने');
+    await tap('मेरा सामानबाट थप्ने');
     await tap('नयाँ सामान');
     await tap('सेभ गर्नुहोस्');
     expect(sent, isEmpty);
@@ -974,11 +974,12 @@ void main() {
       'designNo': 53,
     });
 
-    await tap('अरू थप्ने (मर्मत, भाडा)');
+    await tap('आफै लेखेर थप्ने');
     await tap('बिल बनाउने');
-    expect(find.text('के को पैसा हो लेख्नुहोस्'), findsOneWidget);
-    await type('के को? (मर्मत, भाडा)', 'Repair');
-    await type('रकम', '५००');
+    expect(find.text('सामान वा कामको नाम लेख्नुहोस्'), findsOneWidget);
+    await type('सामान वा काम (मर्मत, भाडा)', 'Repair');
+    await type('कति वटा', '२');
+    await type('एउटाको दाम', '२५०');
     await type('अहिले तिरेको (नतिरे खाली छोड्नुहोस्)', '८५००');
     await tap('बिल बनाउने');
     expect(find.textContaining('Dining chair (CHW1): स्टकमा तयार १ वटा मात्र छ'), findsOneWidget);
@@ -989,11 +990,33 @@ void main() {
     expect(body['items'], [
       {'productId': 1, 'quantity': 4, 'price': 3000},
       {'productId': 3, 'quantity': 1, 'price': 26000},
-      {'name': 'Repair', 'quantity': 1, 'price': 500},
+      {'name': 'Repair', 'quantity': 2, 'price': 250},
     ]);
     expect(find.textContaining('२०८३/८४-७'), findsOneWidget);
     expect(find.text('हेर्ने / छाप्ने'), findsOneWidget);
     expect(find.textContaining('CHW1, साइज 2x2'), findsOneWidget);
+    expect(body.containsKey('project'), false);
+
+    // For work that has not started: a project with the advance.
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tap('नयाँ बिल');
+    await tap('ग्राहक छान्नुहोस्');
+    await tap('Hari');
+    await tap('अब बनाउने');
+    await tap('मेरा सामानबाट थप्ने');
+    await tap('Dining chair');
+    await type('कति वटा', '४');
+    await type('पेस्की पाएको (नपाए खाली छोड्नुहोस्)', '५०००');
+    await tap('बिल बनाउने');
+    expect(find.text('प्रोजेक्टको नाम लेख्नुहोस्'), findsOneWidget);
+    await type('प्रोजेक्टको नाम', 'Hotel');
+    await tap('बिल बनाउने');
+    expect(find.textContaining('स्टकमा तयार १ वटा मात्र'), findsNothing); // still to be made
+    expect(find.textContaining('नयाँ प्रोजेक्ट “Hotel” सुरु हुन्छ'), findsOneWidget);
+    await tap('हो, बनाउने');
+    expect((sent['/bills']!['project'] as Map)['name'], 'Hotel');
+    expect(sent['/bills']!['settled'], 5000);
   });
 
   testWidgets('an older product can keep having no code, or get one', (tester) async {

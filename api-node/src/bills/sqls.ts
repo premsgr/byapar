@@ -172,12 +172,14 @@ export async function priceLines(tx: PoolClient, items: Line[]) {
 }
 
 /** Undefined when nothing has this id yet. same is false when it is a different one. */
-export async function findSavedDirect(tx: PoolClient, partyId: number, settled: number, bill: NewBill) {
+export async function findSavedDirect(tx: PoolClient, partyId: number, settled: number, projectId: string | null, bill: NewBill) {
   const { rows } = await tx.query(
-    `select b.items, (b.party_id, b.discount, b.customer_address, b.customer_pan, e.settled) is not distinct from
-       ($2::int, round($3::numeric, 2), $4::text, $5::text, round($6::numeric, 2)) and b.project_id is null as same
-     from bills b left join entries e on e.id = b.entry_id where b.id = $1`,
-    [bill.id, partyId, bill.discount, bill.customerAddress.trim(), bill.customerPan, settled],
+    `select b.items, (b.party_id, b.discount, b.customer_address, b.customer_pan, coalesce(a.amount, e.settled), b.project_id) is not distinct from
+       ($2::int, round($3::numeric, 2), $4::text, $5::text, round($6::numeric, 2), $7::uuid) as same
+     from bills b left join entries e on e.id = b.entry_id
+       left join entries a on a.id = b.id -- the advance of a project started with the bill
+     where b.id = $1`,
+    [bill.id, partyId, bill.discount, bill.customerAddress.trim(), bill.customerPan, settled, projectId],
   )
   return rows[0]
 }

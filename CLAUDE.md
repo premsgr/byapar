@@ -70,7 +70,7 @@ test/businesses/          # nothing crosses between businesses; the admin
 - **Attendance:** `saveAttendance` saves the day and its advances in one transaction. Keep it that way: a failed save must not leave an advance behind.
 - **Projects:** `projectSql` works out every cost and the profit. `project_costs` follows the same rules as payments.
 - **Stock:** `product_moves` and `material_moves` follow the same rules as payments. Counts are always summed from them, never stored. `nextCode` gives product codes: keep its table lock. Kinds and colours are rows in `product_options`.
-- **Bills:** never change one: cancel it. Project bills (`createBill`) and bills without a project (`createDirectBill`) both go through `insertBill`. Keep its `business` lock, which keeps the numbers in order. `src/bills/pdf.ts` draws the PDF with the fonts in `fonts/`.
+- **Bills:** never change one: cancel it. Project bills (`createBill`) and bills from typed lines (`createDirectBill`, which can start a project) both go through `insertBill`. Keep its `business` lock, which keeps the numbers in order. `src/bills/pdf.ts` draws the PDF with the fonts in `fonts/`.
 - **Migrations:** never edit one that has run on a real database. Add the next number, in `public/` or `business/`.
 
 ## Mobile (`mobile/lib/`)

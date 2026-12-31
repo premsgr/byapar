@@ -115,9 +115,10 @@ The server decides what each login gets.
 
 ## Bill rules
 
-- A bill is made from a project's items, or without a project from products and other lines such as a repair. It always has today's date. One project has one valid bill.
+- A bill is made from a project's items, or without a project from products and lines the owner types, such as a repair. It always has today's date. One project has one valid bill.
 - A bill without a project takes its products out of the finished (painted) stock. If there are too few, the app warns, and only what is there is taken. Cancelling the bill puts the same pieces back.
 - What the customer pays on the spot can be entered with a bill without a project. The rest goes in their balance.
+- A bill can also be made before the work starts. It then starts a project with the same items and leaves the stock alone. The advance is recorded as money received for that project, so cancelling the bill leaves it.
 - Total = items − discount, plus 13% VAT only when the business is registered for VAT. This is off until it is turned on in the business details.
 - Making a bill brings the sale in the customer's balance up to the bill's total. Cancelling it takes that part out again.
 - While a bill counts, the project's items, customer and sales cannot change. Costs still can.

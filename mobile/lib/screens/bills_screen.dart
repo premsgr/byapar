@@ -66,7 +66,7 @@ class _BillsScreenState extends State<BillsScreen> with ScreenActions {
     load();
   });
 
-  /// Makes a bill without a project, then shows it, ready to print.
+  /// Makes a bill from lines he adds, then shows it, ready to print.
   Future<void> _add() async {
     final id = await Navigator.push(
       context,
@@ -98,7 +98,7 @@ class _BillsScreenState extends State<BillsScreen> with ScreenActions {
   @override
   Widget build(BuildContext context) => BackdropScaffold(
     appBar: AppBar(
-      title: Text(tr('सबै बिल', 'All bills')),
+      title: Text(tr('बिल', 'Bills')),
       actions: [
         TextButton(
           onPressed: busy ? null : _export,
@@ -129,8 +129,8 @@ class _BillsScreenState extends State<BillsScreen> with ScreenActions {
           padding: EdgeInsets.all(24),
           child: Text(
             tr(
-              'यो अवधिमा कुनै बिल छैन।\nतलको “नयाँ बिल” थिच्नुहोस्।\nप्रोजेक्टको बिल भने प्रोजेक्ट खोलेर बनाउनुहोस्।',
-              'There are no bills in this period.\nTap “New bill” below.\nFor a project, open the project and make its bill there.',
+              'यो अवधिमा कुनै बिल छैन।\nतलको “नयाँ बिल” थिच्नुहोस्।\nसुरु भइसकेको प्रोजेक्टको बिल भने प्रोजेक्ट खोलेर बनाउनुहोस्।',
+              'There are no bills in this period.\nTap “New bill” below.\nFor a project that has already started, open it and make its bill there.',
             ),
             textAlign: TextAlign.center,
           ),

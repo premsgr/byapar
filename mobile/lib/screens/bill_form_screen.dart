@@ -15,10 +15,10 @@ import 'party_picker_screen.dart';
 import 'product_picker_screen.dart';
 import '../utils/language.dart';
 
-/// A line he adds himself: a product, or with none, something else such as a repair.
+/// A line he adds himself: a product, or with none, something he types, such as a repair.
 class _Line {
   _Line([this.product])
-    : quantity = TextEditingController(text: product == null ? null : number(1)),
+    : quantity = TextEditingController(text: number(1)),
       price = TextEditingController(
         text: product == null || product['price'] == 0 ? null : number(product['price'] as num),
       );
@@ -29,9 +29,9 @@ class _Line {
 
   String get label => product?['name'] as String? ?? name.text.trim();
 
-  /// Anything else is one amount, so it has no quantity to type. Null when it is not a whole number.
+  /// Null when it is not a whole number.
   int? get count {
-    final typed = product == null ? 1.0 : parseNumber(quantity.text);
+    final typed = parseNumber(quantity.text);
     return typed == null || typed < 1 || typed != typed.roundToDouble() ? null : typed.toInt();
   }
 
@@ -45,7 +45,7 @@ class _Line {
   }
 }
 
-/// Makes the bill of a project from its items, or without a project, from lines he adds.
+/// Makes the bill of a project from its items, or from lines he adds, which can start a new project.
 /// Closes with the new bill's id.
 class BillFormScreen extends StatefulWidget {
   const BillFormScreen({super.key, required this.api, this.project});
@@ -71,6 +71,11 @@ class _BillFormScreenState extends State<BillFormScreen> with ScreenActions {
   late final _pan = TextEditingController(text: _customer['pan'] as String);
   var _id = newId();
 
+  /// The items still have to be made, so the bill starts a project instead of taking them from stock.
+  bool _toMake = false;
+  final _projectName = TextEditingController();
+  var _projectId = newId();
+
   @override
   void load() {
     _business = widget.api.get('/business');
@@ -78,7 +83,7 @@ class _BillFormScreenState extends State<BillFormScreen> with ScreenActions {
 
   @override
   void dispose() {
-    for (final field in [_discount, _settled, _address, _pan]) {
+    for (final field in [_discount, _settled, _address, _pan, _projectName]) {
       field.dispose();
     }
     for (final line in _lines) {
@@ -154,12 +159,15 @@ class _BillFormScreenState extends State<BillFormScreen> with ScreenActions {
   /// What is wrong with the customer or the lines, or null.
   String? get _lineError {
     if (_partyId == null) return tr('ग्राहक छान्नुहोस्', 'Choose a customer');
+    if (_toMake && _projectName.text.trim().isEmpty) {
+      return tr('प्रोजेक्टको नाम लेख्नुहोस्', 'Enter the project name');
+    }
     if (_lines.isEmpty) {
       return tr('कम्तीमा एउटा सामान थप्नुहोस्', 'Add at least one item');
     }
     for (final line in _lines) {
       if (line.label.isEmpty) {
-        return tr('के को पैसा हो लेख्नुहोस्', 'Enter what the money is for');
+        return tr('सामान वा कामको नाम लेख्नुहोस्', 'Enter the name of the item or work');
       }
       if (line.count == null) {
         return tr('${line.label}: कति वटा लेख्नुहोस्', '${line.label}: enter the quantity');
@@ -214,11 +222,19 @@ class _BillFormScreenState extends State<BillFormScreen> with ScreenActions {
     if (settled > total) {
       return showMessage(context, ApiException('settled_too_much'));
     }
-    final short = isDirect ? _short : const <String>[];
+    final short = isDirect && !_toMake ? _short : const <String>[];
     final question = [
       _partyName,
       tr('कुल रकम ${rupees(total)}', 'Total ${rupees(total)}'),
-      if (settled > 0) tr('अहिले तिरेको ${rupees(settled)}', 'Paid now ${rupees(settled)}'),
+      if (settled > 0)
+        _toMake
+            ? tr('पेस्की पाएको ${rupees(settled)}', 'Advance received ${rupees(settled)}')
+            : tr('अहिले तिरेको ${rupees(settled)}', 'Paid now ${rupees(settled)}'),
+      if (_toMake)
+        tr(
+          'नयाँ प्रोजेक्ट “${_projectName.text.trim()}” सुरु हुन्छ।',
+          'Starts a new project, “${_projectName.text.trim()}”.',
+        ),
       if (short.isNotEmpty) ...[
         '',
         ...short,
@@ -251,6 +267,7 @@ class _BillFormScreenState extends State<BillFormScreen> with ScreenActions {
         if (isDirect) ...{
           'partyId': _partyId,
           'settled': settled,
+          if (_toMake) 'project': {'id': _projectId, 'name': _projectName.text.trim()},
           'items': [
             for (final line in _lines)
               {
@@ -266,7 +283,10 @@ class _BillFormScreenState extends State<BillFormScreen> with ScreenActions {
       Navigator.pop(context, _id);
     } catch (error) {
       if (!mounted) return;
-      if (error is ApiException && error.code == 'already_saved') _id = newId();
+      if (error is ApiException && error.code == 'already_saved') {
+        _id = newId();
+        _projectId = newId();
+      }
       setState(() => busy = false);
       showMessage(context, error);
     }
@@ -276,6 +296,7 @@ class _BillFormScreenState extends State<BillFormScreen> with ScreenActions {
   Widget build(BuildContext context) => UnsavedGuard(
     isChanged: () =>
         _lines.isNotEmpty ||
+        _projectName.text.isNotEmpty ||
         _partyId != _project?['partyId'] ||
         _discount.text.isNotEmpty ||
         _settled.text.isNotEmpty ||
@@ -338,9 +359,10 @@ class _BillFormScreenState extends State<BillFormScreen> with ScreenActions {
               Text(_partyName!, style: text.headlineSmall),
             Text(tr('मिति: ${dayLabel(today)}', 'Date: ${dayLabel(today)}')),
             const SizedBox(height: 16),
-            if (_project == null)
-              ..._lineEditor()
-            else
+            if (_project == null) ...[
+              ..._purpose(),
+              ..._lineEditor(),
+            ] else
               for (final item in _project['items'] as List)
                 AmountLine(
                   [
@@ -391,10 +413,15 @@ class _BillFormScreenState extends State<BillFormScreen> with ScreenActions {
                 controller: _settled,
                 keyboardType: const TextInputType.numberWithOptions(decimal: true),
                 decoration: InputDecoration(
-                  labelText: tr(
-                    'अहिले तिरेको (नतिरे खाली छोड्नुहोस्)',
-                    'Paid now (leave empty if nothing)',
-                  ),
+                  labelText: _toMake
+                      ? tr(
+                          'पेस्की पाएको (नपाए खाली छोड्नुहोस्)',
+                          'Advance received (leave empty if none)',
+                        )
+                      : tr(
+                          'अहिले तिरेको (नतिरे खाली छोड्नुहोस्)',
+                          'Paid now (leave empty if nothing)',
+                        ),
                   prefixText: rupeeSign,
                 ),
               ),
@@ -442,18 +469,51 @@ class _BillFormScreenState extends State<BillFormScreen> with ScreenActions {
     );
   }
 
+  /// Whether the items are sold now, or made later as a project.
+  List<Widget> _purpose() => [
+    SegmentedButton<bool>(
+      segments: [
+        ButtonSegment(value: false, label: Text(tr('अहिले बेचेको', 'Selling now'))),
+        ButtonSegment(value: true, label: Text(tr('अब बनाउने', 'To be made'))),
+      ],
+      selected: {_toMake},
+      onSelectionChanged: busy ? null : (value) => setState(() => _toMake = value.first),
+    ),
+    const SizedBox(height: 8),
+    Text(
+      _toMake
+          ? tr(
+              'यी सामान बनाउने नयाँ प्रोजेक्ट सुरु हुन्छ। स्टक घट्दैन।',
+              'Starts a new project to make these items. Stock does not change.',
+            )
+          : tr('सामान स्टकबाट घट्छ।', 'Products are taken out of stock.'),
+    ),
+    const SizedBox(height: 16),
+    if (_toMake) ...[
+      TextField(
+        controller: _projectName,
+        maxLength: 100,
+        decoration: InputDecoration(
+          labelText: tr('प्रोजेक्टको नाम', 'Project name'),
+          counterText: '',
+        ),
+      ),
+      const SizedBox(height: 16),
+    ],
+  ];
+
   List<Widget> _lineEditor() => [
     for (final line in _lines) _lineCard(line),
     OutlinedButton.icon(
       onPressed: busy ? null : _addProduct,
       icon: const Icon(Icons.chair),
-      label: Text(tr('सामान थप्ने', 'Add a product')),
+      label: Text(tr('मेरा सामानबाट थप्ने', 'Add from my products')),
     ),
     const SizedBox(height: 12),
     OutlinedButton.icon(
       onPressed: busy ? null : () => setState(() => _lines.add(_Line())),
       icon: const Icon(Icons.add),
-      label: Text(tr('अरू थप्ने (मर्मत, भाडा)', 'Add something else (repair, transport)')),
+      label: Text(tr('आफै लेखेर थप्ने', 'Type an item myself')),
     ),
     const SizedBox(height: 16),
   ];
@@ -466,7 +526,7 @@ class _BillFormScreenState extends State<BillFormScreen> with ScreenActions {
       keyboardType: const TextInputType.numberWithOptions(decimal: true),
       onChanged: (_) => setState(() {}),
       decoration: InputDecoration(
-        labelText: product == null ? tr('रकम', 'Amount') : tr('एउटाको दाम', 'Price of one'),
+        labelText: tr('एउटाको दाम', 'Price of one'),
         prefixText: rupeeSign,
       ),
     );
@@ -479,17 +539,16 @@ class _BillFormScreenState extends State<BillFormScreen> with ScreenActions {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           spacing: 16,
           children: [
-            if (product == null) ...[
+            if (product == null)
               TextField(
                 controller: line.name,
                 maxLength: 100,
                 decoration: InputDecoration(
-                  labelText: tr('के को? (मर्मत, भाडा)', 'For what? (repair, transport)'),
+                  labelText: tr('सामान वा काम (मर्मत, भाडा)', 'Item or work (repair, transport)'),
                   counterText: '',
                 ),
-              ),
-              price,
-            ] else ...[
+              )
+            else
               Row(
                 spacing: 12,
                 children: [
@@ -516,22 +575,21 @@ class _BillFormScreenState extends State<BillFormScreen> with ScreenActions {
                   ),
                 ],
               ),
-              Row(
-                spacing: 12,
-                children: [
-                  Expanded(
-                    flex: 2,
-                    child: TextField(
-                      controller: line.quantity,
-                      keyboardType: TextInputType.number,
-                      onChanged: (_) => setState(() {}),
-                      decoration: InputDecoration(labelText: tr('कति वटा', 'Quantity')),
-                    ),
+            Row(
+              spacing: 12,
+              children: [
+                Expanded(
+                  flex: 2,
+                  child: TextField(
+                    controller: line.quantity,
+                    keyboardType: TextInputType.number,
+                    onChanged: (_) => setState(() {}),
+                    decoration: InputDecoration(labelText: tr('कति वटा', 'Quantity')),
                   ),
-                  Expanded(flex: 3, child: price),
-                ],
-              ),
-            ],
+                ),
+                Expanded(flex: 3, child: price),
+              ],
+            ),
             Wrap(
               alignment: WrapAlignment.spaceBetween,
               crossAxisAlignment: WrapCrossAlignment.center,

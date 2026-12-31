@@ -237,6 +237,42 @@ test('a project item can be a product, whose code and photo go on the bill', asy
   assert.deepEqual(await counts(productId), [0, 0, 5]) // deliveries for a project are recorded in stock
 })
 
+test('a bill made before the work starts begins its project and records the advance', async () => {
+  const customer = await addParty()
+  const { id: productId } = (await call('POST', '/products', { name: 'Bed', codePrefix: 'BDW', size: '6x7' })).body
+  await move(productId, null, 'painted', 5)
+  const items = [{ productId, quantity: 2, price: 20000 }, { name: 'Shelf', quantity: 3, price: 5000 }]
+  const started = { id: randomUUID(), name: ' Hotel ' }
+  const body = { id: randomUUID(), discount: 5000, settled: 10000, project: started }
+
+  // Refused ones leave no project behind.
+  assert.equal((await directBill(customer, items, { ...body, settled: 50001 })).body.error, 'settled_too_much')
+  assert.equal((await directBill(customer, items, { ...body, discount: 55000 })).body.error, 'discount_too_much')
+  assert.equal((await call('GET', `/projects/${started.id}`)).status, 404)
+
+  const results = await Promise.all([1, 2].map(() => directBill(customer, items, body)))
+  assert.deepEqual(results.map((r) => r.status), [201, 201])
+  assert.equal((await directBill(customer, items, { ...body, settled: 1 })).body.error, 'already_saved')
+  assert.equal((await directBill(customer, items, { ...body, project: undefined })).body.error, 'already_saved')
+  assert.equal((await directBill(customer, items, { ...body, id: randomUUID() })).body.error, 'already_saved')
+  let p = await project(started.id)
+  assert.deepEqual([p.name, p.price, p.sold, p.received, p.due], ['Hotel', 55000, 50000, 10000, 40000])
+  assert.deepEqual(
+    p.items.map((i: { name: string; quantity: number; size: string; productId: number }) => [i.name, i.quantity, i.size, i.productId]),
+    [['Bed', 2, '6x7', productId], ['Shelf', 3, '', null]],
+  )
+  assert.equal(await balance(customer), 40000)
+  assert.deepEqual(await counts(productId), [0, 0, 5]) // still to be made
+  assert.equal((await makeBill(started.id)).body.error, 'billed')
+
+  // Cancelling the bill leaves the advance, and the project can be billed again.
+  await call('POST', `/bills/${body.id}/void`)
+  p = await project(started.id)
+  assert.deepEqual([p.sold, p.received, await balance(customer)], [0, 10000, -10000])
+  assert.equal((await makeBill(started.id)).status, 201)
+  assert.equal(await balance(customer), 45000)
+})
+
 test('a bill keeps the size it was made with, and the size on a project item comes first', async () => {
   const customer = await addParty()
   const { id: productId } = (await call('POST', '/products', { name: 'Table', codePrefix: 'TAB', size: '7x4' })).body

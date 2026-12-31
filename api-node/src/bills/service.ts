@@ -3,10 +3,10 @@ import type { PoolClient } from 'pg'
 import type { Range } from '../common/schemas.ts'
 import { hasBill } from '../common/sqls.ts'
 import { Refused, refusal, transaction, type BusinessDb } from '../database/db.ts'
-import { voidEntry } from '../entries/sqls.ts'
+import { insertEntry, voidEntry } from '../entries/sqls.ts'
 import { lockParty } from '../parties/sqls.ts'
 import { deliverBilled } from '../products/sqls.ts'
-import { lockProject } from '../projects/sqls.ts'
+import { insertItems, insertProject, lockProject } from '../projects/sqls.ts'
 import * as sqls from './sqls.ts'
 
 export { getBill } from './sqls.ts'
@@ -34,8 +34,11 @@ export type NewBill = {
 }
 /** A line is a product from stock, or something else with just a name, such as a repair. */
 export type Line = { productId?: number; name?: string; quantity: number; price: number }
-/** settled is the part paid on the spot. */
-export type DirectBill = NewBill & { partyId: number; items: Line[]; settled: number }
+/**
+ * settled is the part paid on the spot.
+ * project is one to start with the bill, when the items still have to be made.
+ */
+export type DirectBill = NewBill & { partyId: number; items: Line[]; settled: number; project?: { id: string; name: string } }
 export type Item = {
   name: string
   quantity: number
@@ -159,10 +162,11 @@ export function createBill(db: BusinessDb, projectId: string, bill: NewBill) {
 }
 
 /**
- * Makes a bill without a project, adds its sale to the customer's balance and takes the products out of stock.
+ * Makes a bill from lines, adds its sale to the customer's balance and takes the products out of stock.
+ * With a project, it starts that project from the lines instead, and leaves the stock alone.
  * Returns an error code, or null when saved (now or by an earlier identical request).
  */
-export function createDirectBill(db: BusinessDb, { partyId, items, settled, ...bill }: DirectBill) {
+export function createDirectBill(db: BusinessDb, { partyId, items, settled, project, ...bill }: DirectBill) {
   return transaction(db, async (tx) => {
     // The lock makes a retry wait for the first request, then see its bill.
     if (!(await lockParty(tx, partyId))) return 'unknown_party'
@@ -172,7 +176,7 @@ export function createDirectBill(db: BusinessDb, { partyId, items, settled, ...b
     if (products.length !== productIds.length) return 'unknown_product'
 
     const lines = await sqls.priceLines(tx, items)
-    const earlier = await sqls.findSavedDirect(tx, partyId, settled, bill)
+    const earlier = await sqls.findSavedDirect(tx, partyId, settled, project?.id ?? null, bill)
     if (earlier) {
       // Without a product's name and code, which may have been changed since.
       const asked = (all: Item[]) => JSON.stringify(all.map((i) => [i.productId ?? i.name, i.quantity, i.price]))
@@ -180,9 +184,28 @@ export function createDirectBill(db: BusinessDb, { partyId, items, settled, ...b
     }
     if (products.some((p) => !p.code)) return 'no_code'
 
-    const saved = await insertBill(tx, db.businessId, bill, { projectId: null, partyId, ...lines })
-    if (typeof saved === 'string') return saved
+    if (project) {
+      if (await lockProject(tx, project.id)) return 'already_saved'
+      await insertProject(tx, project.id, { name: project.name, partyId, note: '' })
+      await insertItems(tx, project.id, lines.items.map(({ name, quantity, price, productId = null, size = '' }) =>
+        ({ name, quantity, price, productId, size, note: '' })))
+    }
+    const projectId = project?.id ?? null
+    const saved = await insertBill(tx, db.businessId, bill, { projectId, partyId, ...lines })
+    // Thrown, so that the project is not left behind.
+    if (typeof saved === 'string') throw new Refused(saved)
     if (settled > Number(saved.total)) throw new Refused('settled_too_much')
+    if (project) {
+      await addSale(tx, bill, { partyId, projectId, number: saved.number, amount: saved.total, settled: 0 })
+      // On its own, so that cancelling the bill leaves the advance. It has the bill's id, for findSavedDirect.
+      if (settled) {
+        await insertEntry(tx, {
+          id: bill.id, partyId, kind: 'received', amount: settled, settled: 0, date: bill.date,
+          note: `बिल नं. ${saved.number}`, projectId: project.id, billNumber: '',
+        })
+      }
+      return null
+    }
     await addSale(tx, bill, { partyId, projectId: null, number: saved.number, amount: saved.total, settled })
     for (const id of productIds) {
       const quantity = items.reduce((sum, i) => (i.productId === id ? sum + i.quantity : sum), 0)
