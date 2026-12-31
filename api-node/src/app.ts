@@ -1,7 +1,8 @@
 import Fastify from 'fastify'
 import { advanceRoutes } from './advances/controller.ts'
+import { adminRoutes } from './admin/controller.ts'
 import { attendanceRoutes } from './attendance/controller.ts'
-import { authRoutes, pinRoutes, profileRoutes, requireRole } from './auth/controller.ts'
+import { accountRoutes, authRoutes, profileRoutes, requireRole } from './auth/controller.ts'
 import { billRoutes } from './bills/controller.ts'
 import { idText, uuid } from './common/schemas.ts'
 import type { Db } from './database/db.ts'
@@ -19,7 +20,7 @@ import type { Push } from './push/firebase.ts'
 import { reminderRoutes } from './reminders/controller.ts'
 import { salaryRoutes } from './salary/controller.ts'
 import type { Files } from './storage/files.ts'
-import { acceptPhotos, photoRoutes } from './storage/photos.ts'
+import { acceptPhotos, ownPhotoRoutes, photoRoutes } from './storage/controller.ts'
 
 export function buildApp(db: Db, files: Files, push: Push, logger = false) {
   // Coercion would turn a missing (null) amount into 0, so wrong types are rejected instead.
@@ -30,10 +31,11 @@ export function buildApp(db: Db, files: Files, push: Push, logger = false) {
     return { ok: true }
   })
   authRoutes(app, db)
+  adminRoutes(app, db)
 
   app.register(async (app) => {
     requireRole(app, db, 'any')
-    pinRoutes(app, db)
+    accountRoutes(app, db)
     pushRoutes(app, db)
   })
 
@@ -41,32 +43,31 @@ export function buildApp(db: Db, files: Files, push: Push, logger = false) {
   app.register(async (app) => {
     requireRole(app, db, 'employee')
     acceptPhotos(app)
-    meRoutes(app, db, files, push)
+    meRoutes(app, files, push)
   })
 
-  // Everything registered in here is only for the owner.
+  // Everything registered in here is only for the owner. Handlers use req.db, the business the request is for.
   app.register(async (app) => {
     requireRole(app, db, 'owner')
     acceptPhotos(app)
     profileRoutes(app, db)
-    photoRoutes(app, db, files, 'users', idText)
-    employeeRoutes(app, db)
-    photoRoutes(app, db, files, 'employees', idText)
-    attendanceRoutes(app, db)
-    salaryRoutes(app, db)
-    paymentRoutes(app, db, push)
-    advanceRoutes(app, db, push)
-    partyRoutes(app, db)
-    entryRoutes(app, db)
-    reminderRoutes(app, db)
-    photoRoutes(app, db, files, 'entries', uuid)
-    projectRoutes(app, db)
-    productRoutes(app, db)
-    photoRoutes(app, db, files, 'products', idText)
-    productOptionRoutes(app, db)
-    materialRoutes(app, db)
-    billRoutes(app, db, files)
-    photoRoutes(app, db, files, 'business', { const: 'true' }) // Its only row.
+    ownPhotoRoutes(app, files)
+    employeeRoutes(app)
+    photoRoutes(app, files, 'employees', idText)
+    attendanceRoutes(app)
+    salaryRoutes(app)
+    paymentRoutes(app, push)
+    advanceRoutes(app, push)
+    partyRoutes(app)
+    entryRoutes(app)
+    reminderRoutes(app)
+    photoRoutes(app, files, 'entries', uuid)
+    projectRoutes(app)
+    productRoutes(app)
+    photoRoutes(app, files, 'products', idText)
+    productOptionRoutes(app)
+    materialRoutes(app)
+    billRoutes(app, files)
   })
 
   return app

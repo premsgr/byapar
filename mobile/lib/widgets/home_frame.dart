@@ -62,14 +62,6 @@ class _HomeFrameState extends State<HomeFrame> {
     }
   }
 
-  Future<void> _signOut() async {
-    final question = tr('बाहिर निस्कने?', 'Sign out?');
-    if (!await confirm(context, question, yes: tr('हो, निस्कने', 'Yes, sign out'))) return;
-    // Not awaited: he can sign out without a connection too.
-    widget.api.setPushId(null).ignore();
-    await widget.api.signOut();
-  }
-
   @override
   Widget build(BuildContext context) {
     final colours = Theme.of(context).colorScheme;
@@ -132,13 +124,23 @@ class _HomeFrameState extends State<HomeFrame> {
                     tr('सामानका किसिम र रङ', 'Product kinds and colours'),
                     () => _open(drawer, ProductOptionsScreen(api: widget.api)),
                   ),
+                  if (_business?['ownsSeveral'] == true)
+                    _item(
+                      Icons.swap_horiz,
+                      tr('अर्को व्यवसाय खोल्ने', 'Switch business'),
+                      () => widget.api.onBusiness?.call(null),
+                    ),
                 ],
                 _item(
                   Icons.settings_outlined,
                   tr('सेटिङ', 'Settings'),
                   () => _open(drawer, SettingsScreen(api: widget.api)),
                 ),
-                _item(Icons.logout, tr('बाहिर निस्कने', 'Sign out'), _signOut),
+                _item(
+                  Icons.logout,
+                  tr('बाहिर निस्कने', 'Sign out'),
+                  () => signOut(context, widget.api),
+                ),
               ],
             ),
           ),

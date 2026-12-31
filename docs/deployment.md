@@ -7,11 +7,13 @@ Run every command from the repo root.
 1. Point the domain at the server.
 2. Copy `api-node/.env.example` to `api-node/.env`. Set `DB_PASSWORD` and `MINIO_PASSWORD` (`openssl rand -hex 24` for each) and `DOMAIN`.
 3. Run `make deploy`. It starts Postgres, MinIO, the API, and Caddy for HTTPS.
-4. Set the login:
+4. Set the admin's login:
 
    ```sh
-   docker compose exec api node scripts/set-owner.ts <10-digit phone> <6-digit PIN>
+   docker compose exec api node scripts/set-admin.ts <10-digit phone> <6-digit PIN>
    ```
+
+The admin app is not part of `make deploy` yet. It answers only the computer it runs on.
 
 ## App for the phone
 

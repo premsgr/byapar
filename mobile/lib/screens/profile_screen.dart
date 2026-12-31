@@ -62,7 +62,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     var message = tr('सेभ भयो', 'Saved');
     try {
       if (_photo != null) {
-        await widget.api.putPhoto('/users/${widget.profile['id']}/photo', _photo!);
+        await widget.api.putPhoto('/me/profile/photo', _photo!);
       }
     } catch (_) {
       message = tr(

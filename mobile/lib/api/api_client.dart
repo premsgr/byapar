@@ -102,6 +102,10 @@ class ApiException implements Exception {
     ),
     'already_answered' => tr('यो मागको जवाफ दिइसकियो।', 'This request has already been answered.'),
     'owner_only' => tr('यो मालिकले मात्र हेर्न मिल्छ।', 'Only the owner can see this.'),
+    'not_your_business' => tr(
+      'यो व्यवसाय अब तपाईंको लगइनमा छैन।',
+      'This business is no longer in your login.',
+    ),
     'project_sold' => tr(
       'यो प्रोजेक्ट ग्राहकको हिसाबमा चढिसक्यो। ग्राहक फेर्न पहिले यसको बेचेको, पाएको पैसा र छुट रद्द गर्नुहोस्।',
       "This project is already in the customer's balance. Cancel its sale, payments and discounts first to change the customer.",
@@ -125,14 +129,39 @@ class Api {
   /// Decides which home screen to show. What an employee may see is decided by the server.
   bool isEmployee = false;
 
+  /// The business that every request is for. Null until the owner has chosen one, and for employees:
+  /// the server knows theirs.
+  int? get businessId => _businessId;
+  int? _businessId;
+
   /// Called when he signs out, or the server no longer accepts the saved sign-in.
   void Function()? onSignedOut;
+
+  /// Called when the owner chooses a business, or with null when he has to choose again.
+  void Function(int? id)? onBusiness;
+
+  /// The same sign-in for another business. This object keeps its own, so a save that is still running
+  /// ends up in the business it was made for. What it hears from now on no longer matters to the app.
+  Api forBusiness(int? id) {
+    final next = Api(client: _client)
+      .._token = _token
+      .._businessId = id
+      ..isEmployee = isEmployee
+      ..onSignedOut = onSignedOut
+      ..onBusiness = onBusiness;
+    onSignedOut = null;
+    onBusiness = null;
+    // If this fails, he only has to choose again the next time.
+    _storage.write(key: 'business', value: id?.toString()).ignore();
+    return next;
+  }
 
   Future<bool> restore() async {
     try {
       _token = await _storage.read(key: 'token');
       // Phones signed in before there were roles have none: they are the owner's.
       isEmployee = await _storage.read(key: 'role') == 'employee';
+      _businessId = int.tryParse(await _storage.read(key: 'business') ?? '');
     } catch (_) {
       _token = null; // Unreadable storage (such as a restored phone backup): sign in again.
     }
@@ -140,9 +169,11 @@ class Api {
   }
 
   Future<void> login(String phone, String pin) async {
+    _businessId = null;
     final result = await post('/login', {'phone': phone, 'pin': pin}) as Json;
     _token = result['token'] as String;
     isEmployee = result['role'] == 'employee';
+    await _storage.delete(key: 'business');
     // The role first: a token without one would count as the owner's.
     await _storage.write(key: 'role', value: isEmployee ? 'employee' : 'owner');
     await _storage.write(key: 'token', value: _token);
@@ -207,6 +238,7 @@ class Api {
   }) async {
     final request = http.Request(method, Uri.parse('$_url$path').replace(queryParameters: query));
     if (_token != null) request.headers['authorization'] = 'Bearer $_token';
+    if (_businessId != null) request.headers['x-business'] = '$_businessId';
     if (bytes != null) {
       request.headers['content-type'] = contentType;
       request.bodyBytes = bytes;
@@ -221,9 +253,9 @@ class Api {
 
     final data = _decode(response);
     final code = data is Json ? '${data['error']}' : 'server';
-    if (code == 'signed_out') {
-      await signOut();
-    }
+    // Not for an object that forBusiness has replaced: someone else may have signed in since.
+    if (code == 'signed_out' && onSignedOut != null) await signOut();
+    if (code == 'not_your_business') onBusiness?.call(null);
     throw ApiException(code);
   }
 }

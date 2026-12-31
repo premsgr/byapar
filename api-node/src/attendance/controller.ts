@@ -1,13 +1,12 @@
 import type { FastifyInstance } from 'fastify'
 import { date, id, money, object, uuid } from '../common/schemas.ts'
-import type { Db } from '../database/db.ts'
 import { listAttendance, saveAttendance, type Entry } from './service.ts'
 
-export function attendanceRoutes(app: FastifyInstance, db: Db) {
+export function attendanceRoutes(app: FastifyInstance) {
   app.get<{ Querystring: { date: string } }>(
     '/attendance',
     { schema: { querystring: object(['date'], { date }) } },
-    (req) => listAttendance(db, req.query.date),
+    (req) => listAttendance(req.db, req.query.date),
   )
 
   app.put<{ Body: { date: string; entries: Entry[] } }>(
@@ -31,7 +30,7 @@ export function attendanceRoutes(app: FastifyInstance, db: Db) {
       },
     },
     async (req, reply) => {
-      const error = await saveAttendance(db, req.body.date, req.body.entries)
+      const error = await saveAttendance(req.db, req.body.date, req.body.entries)
       return error ? reply.code(400).send({ error }) : { saved: req.body.entries.length }
     },
   )

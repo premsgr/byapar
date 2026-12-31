@@ -6,13 +6,13 @@ import 'cached_photo.dart';
 /// The round photo of an employee, or of the owner, or else the first letter of their name.
 class EmployeeAvatar extends StatelessWidget {
   const EmployeeAvatar({super.key, required this.api, required this.employee, this.size = 48})
-    : _table = 'employees';
+    : _isOwner = false;
 
-  /// [employee] is the owner's profile.
+  /// [employee] is the signed-in owner's own profile.
   const EmployeeAvatar.owner({super.key, required this.api, required this.employee, this.size = 48})
-    : _table = 'users';
+    : _isOwner = true;
 
-  final String _table;
+  final bool _isOwner;
   final Api api;
 
   /// A row with their id (`employeeId` or `id`), name and photo.
@@ -27,7 +27,9 @@ class EmployeeAvatar extends StatelessWidget {
     return ExcludeSemantics(
       child: CachedPhoto(
         api: api,
-        path: '/$_table/${employee['employeeId'] ?? employee['id']}/photo',
+        path: _isOwner
+            ? '/me/profile/photo'
+            : '/employees/${employee['employeeId'] ?? employee['id']}/photo',
         name: employee['photo'] as String?,
         label: name,
         size: size,

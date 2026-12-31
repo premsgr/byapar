@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Byapar admin</title>
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/main.js"></script>
+</head>
+<body>
+  <header>
+    <h1>Byapar admin</h1>
+    <button id="sign-out" class="on-dark" hidden>Sign out</button>
+  </header>
+
+  <main id="login" hidden>
+    <form class="card narrow">
+      <h2>Sign in</h2>
+      <label>Phone number <input name="phone" inputmode="numeric" autocomplete="username" required></label>
+      <label>PIN (6 digits) <input name="pin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" required></label>
+      <p class="error" role="alert"></p>
+      <button class="main">Sign in</button>
+    </form>
+  </main>
+
+  <main id="home" hidden>
+    <div class="top">
+      <h2>Businesses</h2>
+      <button id="add" class="main">New business</button>
+    </div>
+    <p id="message" role="status"></p>
+    <ul id="businesses"></ul>
+  </main>
+
+  <dialog id="new-business" aria-labelledby="new-title">
+    <form>
+      <h2 id="new-title">New business</h2>
+      <label>Business name <input name="name" maxlength="100" required></label>
+      <fieldset>
+        <legend>Owner</legend>
+        <label class="choice"><input type="radio" name="owner" value="new" checked> A new owner</label>
+        <label class="choice"><input type="radio" name="owner" value="existing"> Someone who already has a login</label>
+      </fieldset>
+      <div id="new-owner">
+        <label>Owner's name <input name="ownerName" maxlength="100"></label>
+        <label>Owner's phone (10 digits) <input name="phone" inputmode="numeric" maxlength="10" autocomplete="off"></label>
+        <label>PIN for the owner (6 digits) <input name="pin" inputmode="numeric" maxlength="6" autocomplete="off"></label>
+        <p class="hint">Tell the owner this phone number and PIN. They can change the PIN in the app.</p>
+      </div>
+      <div id="existing-owner" hidden>
+        <label>Owner <select name="ownerId"></select></label>
+        <p class="hint">They keep their PIN, and can switch between their businesses in the app.</p>
+      </div>
+      <p class="error" role="alert"></p>
+      <div class="actions"><button type="button" class="cancel">Cancel</button><button class="main">Create business</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="reset-pin" aria-labelledby="reset-title">
+    <form>
+      <h2 id="reset-title">Reset PIN</h2>
+      <p id="reset-who"></p>
+      <label>New PIN (6 digits) <input name="pin" inputmode="numeric" maxlength="6" autocomplete="off" required></label>
+      <p class="hint">This signs them out on every phone. Tell them the new PIN.</p>
+      <p class="error" role="alert"></p>
+      <div class="actions"><button type="button" class="cancel">Cancel</button><button class="main">Save new PIN</button></div>
+    </form>
+  </dialog>
+</body>
+</html>

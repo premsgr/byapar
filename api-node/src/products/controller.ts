@@ -1,6 +1,5 @@
 import type { FastifyInstance } from 'fastify'
 import { date, idParam, money, object, uuid } from '../common/schemas.ts'
-import type { Db } from '../database/db.ts'
 import {
   createProduct,
   getProduct,
@@ -27,18 +26,18 @@ const body = (properties: object) => ({
   dependencies: { designNo: ['codePrefix'] },
 })
 
-export function productRoutes(app: FastifyInstance, db: Db) {
-  app.get('/products', () => listProducts(db))
+export function productRoutes(app: FastifyInstance) {
+  app.get('/products', (req) => listProducts(req.db))
 
   app.get<{ Params: { id: string } }>(
     '/products/:id',
     { schema: { params: idParam } },
-    async (req, reply) => (await getProduct(db, req.params.id)) ?? reply.code(404).send({ error: 'not_found' }),
+    async (req, reply) => (await getProduct(req.db, req.params.id)) ?? reply.code(404).send({ error: 'not_found' }),
   )
 
   const newProduct = body({ ...details, requestId: uuid })
   app.post<{ Body: NewProduct }>('/products', { schema: { body: newProduct } }, async (req, reply) => {
-    const product = await createProduct(db, req.body)
+    const product = await createProduct(req.db, req.body)
     return typeof product === 'string'
       ? reply.code(409).send({ error: product })
       : reply.code(201).send(product)
@@ -48,9 +47,9 @@ export function productRoutes(app: FastifyInstance, db: Db) {
     '/products/:id',
     { schema: { params: idParam, body: body(details) } },
     async (req, reply) => {
-      const error = await updateProduct(db, req.params.id, req.body)
+      const error = await updateProduct(req.db, req.params.id, req.body)
       if (error) return reply.code(error === 'not_found' ? 404 : 409).send({ error })
-      return getProduct(db, req.params.id)
+      return getProduct(req.db, req.params.id)
     },
   )
 
@@ -70,7 +69,7 @@ export function productRoutes(app: FastifyInstance, db: Db) {
       },
     },
     async (req, reply) => {
-      const error = await recordMove(db, Number(req.params.id), req.body)
+      const error = await recordMove(req.db, Number(req.params.id), req.body)
       return error ? reply.code(400).send({ error }) : reply.code(201).send({ id: req.body.id })
     },
   )
@@ -79,7 +78,7 @@ export function productRoutes(app: FastifyInstance, db: Db) {
     '/product-moves/:id/void',
     { schema: { params: object(['id'], { id: uuid }) } },
     async (req, reply) => {
-      const error = await voidMove(db, req.params.id)
+      const error = await voidMove(req.db, req.params.id)
       return error ? reply.code(error === 'not_found' ? 404 : 400).send({ error }) : { id: req.params.id }
     },
   )

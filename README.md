@@ -1,13 +1,14 @@
 # Byapar
 
-Phone app for a furniture workshop, in Nepali and English: attendance, advances, expenses and monthly salary (phase 1), purchases, sales and bill photos (phase 2), projects with their costs and profit (phase 3), stock (phase 4), and bills as PDF (phase 5).
+Phone app for furniture workshops, in Nepali and English: attendance, advances, expenses and monthly salary (phase 1), purchases, sales and bill photos (phase 2), projects with their costs and profit (phase 3), stock (phase 4), and bills as PDF (phase 5).
 
-The API and the app are separate and communicate only over HTTP.
+One installation holds many businesses. An admin creates each business and its owner in the admin app, and the owner does the rest on the phone. The API, the phone app and the admin app are separate and communicate only over HTTP.
 
 ## Structure
 
 - **api-node/**: Fastify API (Node runs the TypeScript directly, no build step). One folder per feature in `src/`.
 - **mobile/**: Flutter app for Android.
+- **admin/**: the admin's web page, with a small server that passes its requests to the API. No dependencies.
 - **dockerServices/**: Postgres, MinIO for photos, Caddy for HTTPS, and the backup script.
 - **docs/**: [server setup, phone builds and backups](docs/deployment.md).
 
@@ -21,13 +22,14 @@ Needs Docker, Node 24 or newer, and Flutter 3.50.4 or newer (Dart 3.14.4).
 ```sh
 make setup                                  # first time: api-node/.env, dependencies, Postgres, MinIO
 make run                                    # Postgres (63005), MinIO (63006) and the API (3000), with reload
-make set-owner PHONE=98XXXXXXXX PIN=123456  # in a second terminal
+make set-admin PHONE=98XXXXXXXX PIN=123456  # in a second terminal: the admin's login
+make run-admin                              # the admin app on http://localhost:3001: create a business and its owner there
 make mobile                                 # the app, on an emulator
 ```
 
 If your `api-node/.env` is older than phase 2, add a `MINIO_PASSWORD` to it (`openssl rand -hex 24`).
 
-The owner can change his PIN in the app. If he has forgotten it, run `make set-owner` again: it also signs out his phones. Employees keep their logins, which the owner gives in the app.
+Owners can change their PIN in the app. If one is forgotten, the admin sets a new one in the admin app, which also signs out that owner's phones. A forgotten admin PIN is set again with `make set-admin`. Owners give their employees logins in the app.
 
 For a real phone on the same Wi-Fi: `make mobile API_URL=http://<computer's IP>:3000`.
 
@@ -37,7 +39,7 @@ The container answers only this computer unless `api-node/.env` has `API_BIND=0.
 ## Tests
 
 ```sh
-make test         # API tests in a throwaway byapar_test database, then the Flutter tests
+make test         # API tests in a throwaway byapar_test database, the admin app's, then the Flutter tests
 make ci-quality   # typecheck and analyze
 ```
 
@@ -45,9 +47,11 @@ make ci-quality   # typecheck and analyze
 
 ## Who sees what
 
-There are two roles. The server decides what each one gets.
+The server decides what each login gets.
 
-- The owner sees and changes everything. There is one owner's login.
+- The admin creates businesses and their owners, and can reset an owner's PIN. The admin sees the names of businesses and the names and phones of their owners, but nothing inside a business. An admin's sign-in lasts 12 hours and does not open the phone app.
+- An owner sees and changes everything in their own businesses, and nothing of anyone else's. One login can own several: the app asks which one to open, and the menu switches between them. Nothing is shared between two businesses, not even customers or bill numbers.
+- An employee's phone number works in one business only.
 - An employee can ask for an advance and change their own PIN and photo, and otherwise only look: at their own salary with their attendance and payments, at the names, phones and photos of the people who work here, at the projects, and at the company's name and logo.
 - On a project an employee sees its name, customer, address or note, and what to make (quantity, size, notes, code and photo). Never a price, cost, sale or profit.
 - The owner gives an employee a login (phone and PIN) when adding them, or later on the employee's page. A new PIN signs them out. So does taking the login away, or marking them as no longer working.

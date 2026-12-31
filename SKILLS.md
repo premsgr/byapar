@@ -23,12 +23,13 @@ Claude loads these automatically. **Other agents don't, so open the `SKILL.md` y
 
 Reference: `api-node/src/attendance/`.
 
-1. If it needs a table, add `api-node/migrations/NNN_<what>.sql` with the next number.
-2. `src/<feature>/service.ts`: rules and SQL. Use `transaction` when more than one statement must succeed together.
-3. `src/<feature>/controller.ts`: export `<feature>Routes(app, db)` with a schema for every input.
-4. Register it in `src/app.ts`, inside the signed-in block.
-5. Add tests to `test/app.test.ts`: the normal case, the rule that protects money, and bad input.
-6. `make test-node`.
+1. If it needs a table, add `api-node/migrations/business/NNN_<what>.sql` with the next number (`public/` only for what all businesses share).
+2. `src/<feature>/sqls.ts`: one named function for each query, without rules.
+3. `src/<feature>/service.ts`: the rules, without SQL. Use `transaction` when more than one statement must succeed together.
+4. `src/<feature>/controller.ts`: export `<feature>Routes(app, db)` with a schema for every input.
+5. Register it in `src/app.ts`, inside the signed-in block.
+6. Add tests in `test/<feature>/<feature>.test.ts`, with `test/helpers.ts`: the normal case, the rule that protects money, and bad input.
+7. `make test-node`.
 
 ### P2. Add a mobile screen
 
@@ -43,6 +44,6 @@ Reference: `mobile/lib/screens/attendance_screen.dart`.
 
 ### P3. Change a salary rule
 
-1. Change `api-node/src/salary/sql.ts`. The salary list, the employee's month and the limit on salary payments all use it.
+1. Change `api-node/src/salary/sqls.ts`. The salary list, the employee's month and the limit on salary payments all use it.
 2. The rate per day and its rounding are in the `attendance.earned` column, so changing those needs a migration. Ask what should happen to old days.
 3. Update the test with the worked example, and the rules in README.md.

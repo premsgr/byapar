@@ -11,6 +11,7 @@ import 'package:byapar/screens/advance_requests_screen.dart';
 import 'package:byapar/screens/attendance_screen.dart';
 import 'package:byapar/screens/bill_form_screen.dart';
 import 'package:byapar/screens/bills_screen.dart';
+import 'package:byapar/screens/business_picker_screen.dart';
 import 'package:byapar/screens/change_pin_screen.dart';
 import 'package:byapar/screens/employee_home_screen.dart';
 import 'package:byapar/screens/dues_screen.dart';
@@ -1226,7 +1227,7 @@ void main() {
   });
 
   testWidgets('a phone signed in before there were roles stays with the owner', (tester) async {
-    FlutterSecureStorage.setMockInitialValues({'token': 't'});
+    FlutterSecureStorage.setMockInitialValues({'token': 't', 'business': '1'});
     final client = MockClient((_) async => http.Response('[]', 200));
     await tester.pumpWidget(ByaparApp(api: Api(client: client)));
     await tester.pumpAndSettle();
@@ -1239,6 +1240,112 @@ void main() {
     await tester.tap(find.text('पिन फेर्ने'));
     await tester.pumpAndSettle();
     expect(find.textContaining('एप राखिदिने'), findsOneWidget);
+  });
+
+  testWidgets('an owner opens a business, switches, and each request says which one it is for', (
+    tester,
+  ) async {
+    var mine = '[]';
+    final asked = <String>[];
+    final client = MockClient((request) async {
+      final path = request.url.path;
+      final business = request.headers['x-business'];
+      asked.add('$path $business');
+      if (business == '3') return http.Response('{"error":"not_your_business"}', 403);
+      return http.Response(switch (path) {
+        '/me/businesses' => mine,
+        '/business' => '{"name":"Shop $business","photo":null,"ownsSeveral":true}',
+        '/login' => '{"token":"t","role":"owner"}',
+        _ => '[]',
+      }, 200);
+    });
+    final push = _FakePush();
+    Future<void> start(Map<String, String> saved) async {
+      FlutterSecureStorage.setMockInitialValues(saved);
+      await tester.pumpWidget(
+        ByaparApp(
+          key: UniqueKey(),
+          api: Api(client: client),
+          push: push,
+        ),
+      );
+      await tester.pumpAndSettle();
+    }
+
+    Future<void> tap(Finder target) async {
+      await tester.tap(target);
+      await tester.pumpAndSettle();
+    }
+
+    // None yet: he is told, and can sign out. The business of an earlier sign-in is forgotten.
+    await start({'business': '9'});
+    await tap(find.text('भित्र जानुहोस्'));
+    expect(find.textContaining('कुनै व्यवसाय छैन'), findsOneWidget);
+    expect(asked, ['/login null', '/me/businesses null']);
+    await tap(find.text('बाहिर निस्कने'));
+    await tap(find.text('हो, निस्कने'));
+    expect(find.text('भित्र जानुहोस्'), findsOneWidget);
+
+    // Only one: opened without asking.
+    mine = '[{"id":1,"name":"Shop 1"}]';
+    await start({'token': 't', 'role': 'owner'});
+    expect(find.text('Shop 1'), findsOneWidget);
+    expect(asked, contains('/attendance 1'));
+
+    // One that is no longer his: he chooses again.
+    mine = '[{"id":1,"name":"Shop 1"},{"id":2,"name":"Shop 2"}]';
+    await start({'token': 't', 'role': 'owner', 'business': '3'});
+    expect(find.text('स्टक'), findsNothing);
+    await tap(find.text('Shop 1'));
+    expect(find.text('स्टक'), findsOneWidget);
+
+    asked.clear();
+    await tap(find.byTooltip('मेनु'));
+    await tap(find.text('अर्को व्यवसाय खोल्ने'));
+    await tap(find.text('Shop 2'));
+    expect(find.text('Shop 2'), findsOneWidget);
+    expect(asked, contains('/attendance 2'));
+    expect(asked.where((a) => a.endsWith(' 1')), isEmpty);
+
+    // A notification of the same business opens at once, and one of the other asks before it closes screens.
+    push.onOpened({'open': 'attendance', 'business': '2'});
+    await tester.pumpAndSettle();
+    expect(find.byType(AttendanceScreen), findsOneWidget);
+    asked.clear();
+    push.onOpened({'open': 'receive', 'business': '1'});
+    await tester.pumpAndSettle();
+    await tap(find.text('होइन'));
+    expect(find.byType(AttendanceScreen), findsOneWidget);
+    push.onOpened({'open': 'receive', 'business': '1'});
+    await tester.pumpAndSettle();
+    await tap(find.text('हो, जाने'));
+    expect(find.byType(DuesScreen), findsOneWidget);
+    expect(find.byType(AttendanceScreen, skipOffstage: false), findsNothing);
+    expect(asked.where((a) => a.endsWith(' 2')), isEmpty);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('Shop 1'), findsOneWidget);
+
+    // Remembered the next time.
+    expect(await const FlutterSecureStorage().read(key: 'business'), '1');
+  });
+
+  test('a save that is still running stays with its business', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final sent = <String?>[];
+    var signedOut = false;
+    final first = Api(
+      client: MockClient((request) async {
+        sent.add(request.headers['x-business']);
+        return http.Response('{"error":"signed_out"}', 401);
+      }),
+    ).forBusiness(1)..onSignedOut = () => signedOut = true;
+    final second = first.forBusiness(2);
+    await expectLater(first.get('/parties'), throwsA(isA<ApiException>()));
+    expect(signedOut, false);
+    await expectLater(second.get('/parties'), throwsA(isA<ApiException>()));
+    expect(signedOut, true);
+    expect(sent, ['1', '2']);
   });
 
   testWidgets('the owner gives an employee a login and takes it away', (tester) async {
@@ -1549,7 +1656,7 @@ void main() {
 
   testWidgets('the language changes on every open screen, and is kept', (tester) async {
     addTearDown(() => isEnglish.value = false);
-    FlutterSecureStorage.setMockInitialValues({'token': 't', 'role': 'owner'});
+    FlutterSecureStorage.setMockInitialValues({'token': 't', 'role': 'owner', 'business': '1'});
     final pushed = <String>[];
     final client = MockClient((request) async {
       if (request.url.path == '/me/push') pushed.add(request.body);
@@ -1701,6 +1808,8 @@ void main() {
         '/attendance' =>
           '[{"employeeId":1,"name":"Ram Bahadur Thapa Magar","hours":null,"advanceToday":5000}]',
         '/product-options' => '[]',
+        '/me/businesses' =>
+          '[{"id":1,"name":"Shree Palpa Furniture Udyog"},{"id":2,"name":"Butwal"}]',
         _ => '[]',
       }, 200),
     );
@@ -1709,6 +1818,7 @@ void main() {
       isEnglish.value = english;
       for (final screen in [
         HomeScreen(api: api, now: () => NepaliDateTime(2083, 9, 14, 19)),
+        BusinessPickerScreen(api: api),
         DuesScreen(api: api, receive: true),
         EntryFormScreen(api: api, kind: 'received', later: true),
         AttendanceScreen(api: api),

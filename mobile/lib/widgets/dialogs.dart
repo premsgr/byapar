@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../api/api_client.dart';
 import '../utils/format.dart';
 import '../utils/language.dart';
 
@@ -19,6 +20,14 @@ Future<bool> confirm(BuildContext context, String question, {required String yes
       ),
     ) ??
     false;
+
+Future<void> signOut(BuildContext context, Api api) async {
+  final question = tr('बाहिर निस्कने?', 'Sign out?');
+  if (!await confirm(context, question, yes: tr('हो, निस्कने', 'Yes, sign out'))) return;
+  // Not awaited: he can sign out without a connection too.
+  api.setPushId(null).ignore();
+  await api.signOut();
+}
 
 /// Asks for a short text. Null when closed without an answer.
 Future<String?> askText(BuildContext context, String title, {String initial = ''}) {

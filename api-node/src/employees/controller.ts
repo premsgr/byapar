@@ -1,7 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { removeEmployeeLogin, setEmployeeLogin } from '../auth/service.ts'
 import { date, idParam, loginPhone, money, newPin, object } from '../common/schemas.ts'
-import type { Db } from '../database/db.ts'
 import { createEmployee, listEmployees, updateEmployee, type EmployeeChanges, type NewEmployee } from './service.ts'
 
 const employeeFields = {
@@ -11,8 +10,8 @@ const employeeFields = {
   openingBalance: { type: 'number', minimum: -99_999_999, maximum: 99_999_999 },
 }
 
-export function employeeRoutes(app: FastifyInstance, db: Db) {
-  app.get('/employees', () => listEmployees(db))
+export function employeeRoutes(app: FastifyInstance) {
+  app.get('/employees', (req) => listEmployees(req.db))
 
   app.post<{ Body: NewEmployee & { pin?: string } }>(
     '/employees',
@@ -26,7 +25,7 @@ export function employeeRoutes(app: FastifyInstance, db: Db) {
       },
     },
     async (req, reply) => {
-      const employee = await createEmployee(db, req.body, req.body.pin)
+      const employee = await createEmployee(req.db, req.body, req.body.pin)
       return typeof employee === 'string'
         ? reply.code(409).send({ error: employee })
         : reply.code(201).send(employee)
@@ -42,7 +41,7 @@ export function employeeRoutes(app: FastifyInstance, db: Db) {
       },
     },
     async (req, reply) =>
-      (await updateEmployee(db, req.params.id, req.body)) ?? reply.code(404).send({ error: 'not_found' }),
+      (await updateEmployee(req.db, req.params.id, req.body)) ?? reply.code(404).send({ error: 'not_found' }),
   )
 
   app.put<{ Params: { id: string }; Body: { phone: string; pin: string } }>(
@@ -54,7 +53,7 @@ export function employeeRoutes(app: FastifyInstance, db: Db) {
       },
     },
     async (req, reply) => {
-      const error = await setEmployeeLogin(db, req.params.id, req.body.phone, req.body.pin)
+      const error = await setEmployeeLogin(req.db, req.params.id, req.body.phone, req.body.pin)
       return error ? reply.code(error === 'not_found' ? 404 : 409).send({ error }) : { id: req.params.id }
     },
   )
@@ -63,7 +62,7 @@ export function employeeRoutes(app: FastifyInstance, db: Db) {
     '/employees/:id/login/remove',
     { schema: { params: idParam } },
     async (req) => {
-      await removeEmployeeLogin(db, req.params.id)
+      await removeEmployeeLogin(req.db, req.params.id)
       return { id: req.params.id }
     },
   )

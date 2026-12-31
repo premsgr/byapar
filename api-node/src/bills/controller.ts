@@ -1,6 +1,5 @@
 import type { FastifyInstance } from 'fastify'
 import { date, id, money, object, pan, range, uuid, type Range } from '../common/schemas.ts'
-import type { Db } from '../database/db.ts'
 import type { Files } from '../storage/files.ts'
 import { billPdf } from './pdf.ts'
 import {
@@ -36,8 +35,8 @@ const line = {
   oneOf: [{ required: ['productId'] }, { required: ['name'] }],
 }
 
-export function billRoutes(app: FastifyInstance, db: Db, files: Files) {
-  app.get('/business', () => getBusiness(db))
+export function billRoutes(app: FastifyInstance, files: Files) {
+  app.get('/business', (req) => getBusiness(req.db))
 
   app.put<{ Body: Business }>(
     '/business',
@@ -52,7 +51,7 @@ export function billRoutes(app: FastifyInstance, db: Db, files: Files) {
         }),
       },
     },
-    (req) => saveBusiness(db, req.body),
+    (req) => saveBusiness(req.db, req.body),
   )
 
   app.post<{ Params: { id: string }; Body: NewBill }>(
@@ -64,7 +63,7 @@ export function billRoutes(app: FastifyInstance, db: Db, files: Files) {
       },
     },
     async (req, reply) => {
-      const error = await createBill(db, req.params.id, req.body)
+      const error = await createBill(req.db, req.params.id, req.body)
       return error ? reply.code(400).send({ error }) : reply.code(201).send({ id: req.body.id })
     },
   )
@@ -82,21 +81,21 @@ export function billRoutes(app: FastifyInstance, db: Db, files: Files) {
       },
     },
     async (req, reply) => {
-      const error = await createDirectBill(db, req.body)
+      const error = await createDirectBill(req.db, req.body)
       return error ? reply.code(400).send({ error }) : reply.code(201).send({ id: req.body.id })
     },
   )
 
-  app.get<{ Querystring: Range }>('/bills', { schema: { querystring: range } }, (req) => listBills(db, req.query))
+  app.get<{ Querystring: Range }>('/bills', { schema: { querystring: range } }, (req) => listBills(req.db, req.query))
 
   app.get<{ Params: { id: string } }>(
     '/bills/:id',
     { schema: { params } },
-    async (req, reply) => (await getBill(db, req.params.id)) ?? reply.code(404).send({ error: 'not_found' }),
+    async (req, reply) => (await getBill(req.db, req.params.id)) ?? reply.code(404).send({ error: 'not_found' }),
   )
 
   app.get<{ Params: { id: string } }>('/bills/:id/pdf', { schema: { params } }, async (req, reply) => {
-    const bill = await getBill(db, req.params.id)
+    const bill = await getBill(req.db, req.params.id)
     if (!bill) return reply.code(404).send({ error: 'not_found' })
     const photos = new Map<string, Buffer>()
     await Promise.all(
@@ -112,6 +111,6 @@ export function billRoutes(app: FastifyInstance, db: Db, files: Files) {
   })
 
   app.post<{ Params: { id: string } }>('/bills/:id/void', { schema: { params } }, async (req, reply) =>
-    (await voidBill(db, req.params.id)) ? { id: req.params.id } : reply.code(404).send({ error: 'not_found' }),
+    (await voidBill(req.db, req.params.id)) ? { id: req.params.id } : reply.code(404).send({ error: 'not_found' }),
   )
 }

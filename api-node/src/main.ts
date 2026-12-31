@@ -1,7 +1,7 @@
 import { buildApp } from './app.ts'
 import { connect, migrate } from './database/db.ts'
 import { connectPush } from './push/firebase.ts'
-import { notifyAttendance, notifyDue, untilReminder } from './push/service.ts'
+import { notifyAttendance, notifyDue, remindAll, untilReminder } from './push/service.ts'
 import { connectFiles } from './storage/files.ts'
 
 const db = connect()
@@ -13,7 +13,8 @@ await app.listen({ host: '0.0.0.0', port: 3000 })
 // shortcut: skipped when the server is down at that hour; the app shows it too when it is opened.
 function remindDaily(hour: number, remind: typeof notifyDue) {
   setTimeout(() => {
-    remind(db, push).catch((err) => app.log.error(err))
+    const log = (err: unknown) => app.log.error(err)
+    remindAll(db, push, remind, log).catch(log)
     remindDaily(hour, remind)
   }, untilReminder(hour)).unref()
 }

@@ -1,8 +1,10 @@
 import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto'
 import { promisify } from 'node:util'
 import type { PoolClient } from 'pg'
-import { photoNameSql } from '../common/sql.ts'
-import { transaction, type Db } from '../database/db.ts'
+import { Refused, refusal, transaction, type BusinessDb, type Db } from '../database/db.ts'
+import * as sqls from './sqls.ts'
+
+export { getProfile, isOwnerOf, listOwnBusinesses, removeEmployeeLogin } from './sqls.ts'
 
 const derive = promisify(scrypt) as (pin: string, salt: string, length: number) => Promise<Buffer>
 const hashToken = (token: string) => createHash('sha256').update(token).digest('hex')
@@ -20,123 +22,111 @@ async function pinMatches(pin: string, stored: string) {
 
 export type Role = 'owner' | 'employee'
 
-/** An employee who has stopped working cannot get in. */
-const mayEnterSql = `(users.employee_id is null
-  or exists (select 1 from employees e where e.id = users.employee_id and e.active))`
+/** businessId and employeeId are an employee's. An owner has neither: which businesses are theirs is in public.business. */
+type User = { id: number } & ({ businessId: number; employeeId: number } | { businessId: null; employeeId: null })
 
-/** Sets the owner's login, replacing any earlier one, and signs the owner out. Employees keep theirs. */
-export async function setOwner(db: Db, phone: string, pin: string) {
+/** An employee who has stopped working cannot get in. */
+async function mayEnter(db: Db, user: User) {
+  if (user.businessId === null) return true
+  return sqls.isActive(db.business(user.businessId), user.employeeId)
+}
+
+/**
+ * Makes this login an admin with this PIN, and signs it out everywhere. If it is an owner's, it stays one:
+ * the same person can be both, with one PIN.
+ */
+export async function setAdmin(db: Db, phone: string, pin: string) {
   if (!/^\d{10}$/.test(phone)) throw new Error('Phone must be 10 digits')
   if (!/^\d{6}$/.test(pin)) throw new Error('PIN must be 6 digits')
-  await db.query('delete from users where employee_id is null and phone <> $1', [phone])
-  const { rows } = await db.query(
-    `insert into users (phone, pin_hash) values ($1, $2)
-     on conflict (phone) do update
-       set pin_hash = excluded.pin_hash, failed_attempts = 0, locked_until = null, employee_id = null
-     returning id`,
-    [phone, await hashPin(pin)],
-  )
-  await db.query('delete from sessions where user_id = $1', [rows[0].id])
+  const user = await sqls.saveAdmin(db, phone, await hashPin(pin))
+  if (!user) throw new Error('This phone is an employee\'s login')
+  await sqls.endSessions(db, user.id)
 }
 
 /** Gives an employee a login or replaces it, and signs them out. Part of a larger transaction. */
-export async function saveLogin(tx: PoolClient, employeeId: string | number, phone: string, pinHash: string) {
-  const { rows } = await tx.query(
-    `insert into users (phone, pin_hash, employee_id) values ($1, $2, $3)
-     on conflict (employee_id) do update set phone = excluded.phone, pin_hash = excluded.pin_hash,
-       failed_attempts = 0, locked_until = null
-     returning id`,
-    [phone, pinHash, employeeId],
-  )
-  await tx.query('delete from sessions where user_id = $1', [rows[0].id])
+export async function saveLogin(
+  tx: PoolClient,
+  businessId: number,
+  employeeId: string | number,
+  phone: string,
+  pinHash: string,
+) {
+  // public.users cannot have a foreign key to an employee, who is in the business's own schema.
+  if (!(await sqls.employeeExists(tx, employeeId))) throw new Refused('not_found')
+  const user = await sqls.saveLogin(tx, businessId, employeeId, phone, pinHash)
+  await sqls.endSessions(tx, user.id)
 }
 
 /** The error code for a login that could not be saved. */
 export function loginError(err: unknown) {
-  const { code } = err as { code?: string }
-  if (code === '23505') return 'phone_taken' // unique_violation
-  if (code === '23503') return 'not_found' // foreign_key_violation
-  throw err
+  if ((err as { code?: string }).code === '23505') return 'phone_taken' // unique_violation
+  return refusal(err)
 }
 
 /** The same on its own. Returns an error code, or null when saved. */
-export async function setEmployeeLogin(db: Db, employeeId: string, phone: string, pin: string) {
+export async function setEmployeeLogin(db: BusinessDb, employeeId: string, phone: string, pin: string) {
   const pinHash = await hashPin(pin)
   try {
-    await transaction(db, (tx) => saveLogin(tx, employeeId, phone, pinHash))
+    await transaction(db, (tx) => saveLogin(tx, db.businessId, employeeId, phone, pinHash))
     return null
   } catch (err) {
     return loginError(err)
   }
 }
 
-/** Also signs them out. */
-export async function removeEmployeeLogin(db: Db, employeeId: string) {
-  await db.query('delete from users where employee_id = $1', [employeeId])
-}
-
 /** The user when the PIN is right, or null when it is wrong or the account is locked. */
-async function checkPin(db: Db, column: 'phone' | 'id', value: string | number, pin: string) {
+export async function checkPin(db: Db, column: 'phone' | 'id', value: string | number, pin: string) {
   // Count the attempt before checking the PIN, so parallel guesses cannot get past the limit.
-  const { rows } = await db.query(
-    `update users set
-       failed_attempts = case when failed_attempts >= 5 then 1 else failed_attempts + 1 end,
-       locked_until = case when failed_attempts = 4 then now() + interval '15 minutes' end
-     where ${column} = $1 and (locked_until is null or locked_until < now()) and ${mayEnterSql}
-     returning id, pin_hash, employee_id`,
-    [value],
-  )
-  if (!rows[0] || !(await pinMatches(pin, rows[0].pin_hash))) return null
-  await db.query('update users set failed_attempts = 0, locked_until = null where id = $1', [rows[0].id])
-  return rows[0] as { id: number; employee_id: number | null }
+  const user = await sqls.countAttempt(db, column, value)
+  if (!user || !(await pinMatches(pin, user.pin_hash))) return null
+  await sqls.clearAttempts(db, user.id)
+  return user as User & { isAdmin: boolean }
 }
 
 /** The user's own change. It signs out their other phones, not this one. False when the old PIN is wrong or locked. */
 export async function changePin(db: Db, userId: number, oldPin: string, pin: string, header = '') {
   const user = await checkPin(db, 'id', userId, oldPin)
   if (!user) return false
-  await db.query('update users set pin_hash = $2 where id = $1', [user.id, await hashPin(pin)])
-  await db.query('delete from sessions where user_id = $1 and token_hash <> $2', [user.id, hashHeader(header)])
+  await sqls.setPin(db, user.id, await hashPin(pin))
+  await sqls.endOtherSessions(db, user.id, hashHeader(header))
   return true
 }
 
 export type Profile = { name: string; phone: string }
 
-export async function getProfile(db: Db, userId: number): Promise<Profile & { id: number; photo: string | null }> {
-  return (await db.query(`select id, name, phone, ${photoNameSql('users')} as photo from users where id = $1`, [userId])).rows[0]
-}
-
 /** A new phone is a new way in, so it needs the PIN. Returns an error code, or null when saved. */
 export async function saveProfile(db: Db, userId: number, { name, phone }: Profile, pin = '') {
-  if ((await getProfile(db, userId)).phone !== phone && !(await checkPin(db, 'id', userId, pin))) return 'wrong_pin'
+  if ((await sqls.getProfile(db, userId)).phone !== phone && !(await checkPin(db, 'id', userId, pin))) return 'wrong_pin'
   try {
-    await db.query('update users set name = $2, phone = $3 where id = $1', [userId, name.trim(), phone])
+    await sqls.updateProfile(db, userId, { name, phone })
     return null
   } catch (err) {
     return loginError(err)
   }
 }
 
+/** Signs the user in and returns the token. An admin session opens only the admin page. */
+export async function startSession(db: Db, userId: number, isAdmin = false) {
+  const token = randomBytes(32).toString('hex')
+  await sqls.deleteExpiredSessions(db)
+  await sqls.insertSession(db, hashToken(token), userId, isAdmin ? '12 hours' : '180 days', isAdmin)
+  return token
+}
+
 /** Returns a session token and the role, or null when the phone or PIN is wrong or the account is locked. */
 export async function login(db: Db, phone: string, pin: string): Promise<{ token: string; role: Role } | null> {
   const user = await checkPin(db, 'phone', phone, pin)
-  if (!user) return null
-
-  const token = randomBytes(32).toString('hex')
-  await db.query('delete from sessions where expires_at < now()')
-  await db.query(`insert into sessions values ($1, $2, now() + interval '180 days')`, [
-    hashToken(token),
-    user.id,
-  ])
-  return { token, role: user.employee_id === null ? 'owner' : 'employee' }
+  if (!user || !(await mayEnter(db, user))) return null
+  const role = user.employeeId === null ? 'owner' : 'employee'
+  // An admin without a business has nothing to open in the app.
+  if (role === 'owner' && !(await sqls.listOwnBusinesses(db, user.id)).length) return null
+  return { token: await startSession(db, user.id), role }
 }
 
-/** Whose session it is; employeeId is null for the owner. Null when not signed in. */
-export async function signedInUser(db: Db, header = ''): Promise<{ id: number; employeeId: number | null } | null> {
-  const { rows } = await db.query(
-    `select users.id, users.employee_id as "employeeId" from sessions s join users on users.id = s.user_id
-     where s.token_hash = $1 and s.expires_at > now() and ${mayEnterSql}`,
-    [hashHeader(header)],
-  )
-  return rows[0] ?? null
+/** Whose session on the app it is. Null when not signed in. */
+export async function signedInUser(db: Db, header = ''): Promise<User | null> {
+  const user = await sqls.findSessionUser(db, hashHeader(header))
+  return user && (await mayEnter(db, user)) ? user : null
 }
+
+export const isSignedInAdmin = (db: Db, header = '') => sqls.isAdminSession(db, hashHeader(header))

@@ -1,6 +1,5 @@
 import type { FastifyInstance } from 'fastify'
 import { date, idParam, money, object, uuid } from '../common/schemas.ts'
-import type { Db } from '../database/db.ts'
 import {
   createMaterial,
   getMaterial,
@@ -17,17 +16,17 @@ const body = object(['name', 'unit'], {
   unit: { type: 'string', pattern: '\\S', maxLength: 20 },
 })
 
-export function materialRoutes(app: FastifyInstance, db: Db) {
-  app.get('/materials', () => listMaterials(db))
+export function materialRoutes(app: FastifyInstance) {
+  app.get('/materials', (req) => listMaterials(req.db))
 
   app.get<{ Params: { id: string } }>(
     '/materials/:id',
     { schema: { params: idParam } },
-    async (req, reply) => (await getMaterial(db, req.params.id)) ?? reply.code(404).send({ error: 'not_found' }),
+    async (req, reply) => (await getMaterial(req.db, req.params.id)) ?? reply.code(404).send({ error: 'not_found' }),
   )
 
   app.post<{ Body: NewMaterial }>('/materials', { schema: { body } }, async (req, reply) => {
-    const material = await createMaterial(db, req.body)
+    const material = await createMaterial(req.db, req.body)
     return material ? reply.code(201).send(material) : reply.code(409).send({ error: 'item_taken' })
   })
 
@@ -35,7 +34,7 @@ export function materialRoutes(app: FastifyInstance, db: Db) {
     '/materials/:id',
     { schema: { params: idParam, body } },
     async (req, reply) => {
-      const material = await updateMaterial(db, req.params.id, req.body)
+      const material = await updateMaterial(req.db, req.params.id, req.body)
       if (material === null) return reply.code(409).send({ error: 'item_taken' })
       return material ?? reply.code(404).send({ error: 'not_found' })
     },
@@ -58,7 +57,7 @@ export function materialRoutes(app: FastifyInstance, db: Db) {
       },
     },
     async (req, reply) => {
-      const error = await recordMove(db, Number(req.params.id), req.body)
+      const error = await recordMove(req.db, Number(req.params.id), req.body)
       return error ? reply.code(400).send({ error }) : reply.code(201).send({ id: req.body.id })
     },
   )
@@ -67,7 +66,7 @@ export function materialRoutes(app: FastifyInstance, db: Db) {
     '/material-moves/:id/void',
     { schema: { params: object(['id'], { id: uuid }) } },
     async (req, reply) => {
-      const error = await voidMove(db, req.params.id)
+      const error = await voidMove(req.db, req.params.id)
       return error ? reply.code(error === 'not_found' ? 404 : 400).send({ error }) : { id: req.params.id }
     },
   )

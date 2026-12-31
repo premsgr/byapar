@@ -4,6 +4,7 @@ import 'api/api_client.dart';
 import 'push.dart';
 import 'screens/advance_requests_screen.dart';
 import 'screens/attendance_screen.dart';
+import 'screens/business_picker_screen.dart';
 import 'screens/dues_screen.dart';
 import 'screens/employee_home_screen.dart';
 import 'screens/home_screen.dart';
@@ -13,6 +14,7 @@ import 'screens/my_salary_screen.dart';
 import 'theme/app_theme.dart';
 import 'utils/format.dart';
 import 'utils/language.dart';
+import 'widgets/dialogs.dart';
 
 class ByaparApp extends StatefulWidget {
   const ByaparApp({super.key, required this.api, this.push});
@@ -26,6 +28,7 @@ class ByaparApp extends StatefulWidget {
 class _ByaparAppState extends State<ByaparApp> {
   final _navigator = GlobalKey<NavigatorState>();
   final _messenger = GlobalKey<ScaffoldMessengerState>();
+  late Api _api = widget.api;
   bool? _signedIn;
   bool _pushStarted = false;
   String? _pushId;
@@ -33,12 +36,13 @@ class _ByaparAppState extends State<ByaparApp> {
   @override
   void initState() {
     super.initState();
-    widget.api.onSignedOut = () {
+    _api.onSignedOut = () {
       _navigator.currentState?.popUntil((route) => route.isFirst);
       setState(() => _signedIn = false);
     };
+    _api.onBusiness = _useBusiness;
     isEnglish.addListener(_changeLanguage);
-    loadLanguage().then((_) => widget.api.restore()).then(_enter);
+    loadLanguage().then((_) => _api.restore()).then(_enter);
   }
 
   @override
@@ -57,6 +61,12 @@ class _ByaparAppState extends State<ByaparApp> {
     (context as Element).visitChildren(rebuild);
     setState(() {});
     _sendPushId(); // Notifications come in the same language.
+  }
+
+  /// Closes every screen of the business he leaves, and starts with a new home screen.
+  void _useBusiness(int? id) {
+    _navigator.currentState?.popUntil((route) => route.isFirst);
+    setState(() => _api = _api.forBusiness(id));
   }
 
   void _enter(bool signedIn) {
@@ -84,26 +94,38 @@ class _ByaparAppState extends State<ByaparApp> {
   /// If this fails, it is sent again when the app is next opened.
   void _sendPushId() {
     if (_signedIn == true && _pushId != null) {
-      widget.api.setPushId(_pushId).ignore();
+      _api.setPushId(_pushId).ignore();
     }
   }
 
-  void _openNews(Map<String, dynamic> data) {
-    if (_signedIn != true) return;
-    _navigator.currentState?.push(
+  Future<void> _openNews(Map<String, dynamic> data) async {
+    final navigator = _navigator.currentState;
+    if (_signedIn != true || navigator == null) return;
+    final business = int.tryParse('${data['business']}');
+    if (!_api.isEmployee && business != null && business != _api.businessId) {
+      // Switching closes the open screens, and they may hold typed work.
+      final question = tr(
+        'यो अर्को व्यवसायको खबर हो। अहिलेको काम छोडेर त्यहाँ जाने?',
+        'This is about another business. Leave what you are doing and go there?',
+      );
+      if (navigator.canPop() &&
+          !await confirm(navigator.context, question, yes: tr('हो, जाने', 'Yes, go'))) {
+        return;
+      }
+      if (!mounted || _signedIn != true) return;
+      _useBusiness(business);
+    }
+    navigator.push(
       MaterialPageRoute<void>(
-        builder: (_) => widget.api.isEmployee
+        builder: (_) => _api.isEmployee
             ? data['open'] == 'salary'
-                  ? MySalaryScreen(
-                      api: widget.api,
-                      month: Month.of(fromApiDate(data['from'] as String)),
-                    )
-                  : MyAdvancesScreen(api: widget.api)
+                  ? MySalaryScreen(api: _api, month: Month.of(fromApiDate(data['from'] as String)))
+                  : MyAdvancesScreen(api: _api)
             : switch (data['open']) {
-                'attendance' => AttendanceScreen(api: widget.api),
-                'receive' => DuesScreen(api: widget.api, receive: true),
-                'pay' => DuesScreen(api: widget.api, receive: false),
-                _ => AdvanceRequestsScreen(api: widget.api),
+                'attendance' => AttendanceScreen(api: _api),
+                'receive' => DuesScreen(api: _api, receive: true),
+                'pay' => DuesScreen(api: _api, receive: false),
+                _ => AdvanceRequestsScreen(api: _api),
               },
       ),
     );
@@ -119,9 +141,10 @@ class _ByaparAppState extends State<ByaparApp> {
       theme: appTheme,
       home: switch (_signedIn) {
         null => const Scaffold(body: Center(child: CircularProgressIndicator())),
-        false => LoginScreen(api: widget.api, onDone: () => _enter(true)),
-        true when widget.api.isEmployee => EmployeeHomeScreen(api: widget.api),
-        true => HomeScreen(api: widget.api),
+        false => LoginScreen(api: _api, onDone: () => _enter(true)),
+        true when _api.isEmployee => EmployeeHomeScreen(api: _api),
+        true when _api.businessId == null => BusinessPickerScreen(key: ObjectKey(_api), api: _api),
+        true => HomeScreen(key: ObjectKey(_api), api: _api),
       },
     );
   }

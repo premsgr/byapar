@@ -1,6 +1,5 @@
 import type { FastifyInstance } from 'fastify'
 import { idParam, object } from '../common/schemas.ts'
-import type { Db } from '../database/db.ts'
 import { createOption, listOptions, updateOption, type ProductOption } from './service.ts'
 
 const body = {
@@ -15,11 +14,11 @@ const body = {
   else: { properties: { letters: { type: 'string', maxLength: 2 } } },
 }
 
-export function productOptionRoutes(app: FastifyInstance, db: Db) {
-  app.get('/product-options', () => listOptions(db))
+export function productOptionRoutes(app: FastifyInstance) {
+  app.get('/product-options', (req) => listOptions(req.db))
 
   app.post<{ Body: ProductOption }>('/product-options', { schema: { body } }, async (req, reply) => {
-    const option = await createOption(db, req.body)
+    const option = await createOption(req.db, req.body)
     return typeof option === 'string' ? reply.code(409).send({ error: option }) : reply.code(201).send(option)
   })
 
@@ -27,7 +26,7 @@ export function productOptionRoutes(app: FastifyInstance, db: Db) {
     '/product-options/:id',
     { schema: { params: idParam, body } },
     async (req, reply) => {
-      const option = await updateOption(db, req.params.id, req.body)
+      const option = await updateOption(req.db, req.params.id, req.body)
       return typeof option === 'string'
         ? reply.code(option === 'not_found' ? 404 : 409).send({ error: option })
         : option

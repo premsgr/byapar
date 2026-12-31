@@ -1,7 +1,7 @@
 import { createSign } from 'node:crypto'
 
-/** `data` tells the app what to open: `open` is the screen, and `from` the first day of a salary's month. */
-export type News = { title: string; body: string; data: { open: 'advances' | 'salary' | 'attendance' | 'receive' | 'pay'; from?: string } }
+/** `data` tells the app what to open: `open` is the screen, `business` its id, and `from` the first day of a salary's month. */
+export type News = { title: string; body: string; data: { open: 'advances' | 'salary' | 'attendance' | 'receive' | 'pay'; business: string; from?: string } }
 
 /** Sends one notification. False when the app is gone from that phone. */
 export type Push = (id: string, news: News) => Promise<boolean>
@@ -57,8 +57,8 @@ export function connectPush(key = process.env.FIREBASE_KEY): Push {
           fid: id,
           notification: { title, body },
           data,
-          // The tag makes a newer notification replace the older one of its kind.
-          android_v2: { ttl: '86400s', remote_notification: { notification: { tag: data.open } } },
+          // The tag makes a newer notification replace the older one of its kind, from the same business.
+          android_v2: { ttl: '86400s', remote_notification: { notification: { tag: `${data.open}-${data.business}` } } },
         },
       }),
       signal: AbortSignal.timeout(15_000),

@@ -14,7 +14,7 @@ class BusinessLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) => CachedPhoto(
     api: api,
-    path: '/business/true/photo',
+    path: '/business/photo',
     name: business?['photo'] as String?,
     label: tr('पसलको लोगो', 'Company logo'),
     size: size,

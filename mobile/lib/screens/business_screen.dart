@@ -53,7 +53,7 @@ class _BusinessScreenState extends State<BusinessScreen> {
     if (photo == null || !mounted) return;
     setState(() => _busy = true);
     try {
-      await widget.api.putPhoto('/business/true/photo', photo);
+      await widget.api.putPhoto('/business/photo', photo);
       final business = await widget.api.get('/business') as Json;
       if (!mounted) return;
       setState(() => _logo = business);

@@ -8,9 +8,9 @@
   "scripts": {
     "start": "node src/main.ts",
     "start:dev": "node --watch src/main.ts",
-    "set-owner": "node scripts/set-owner.ts",
+    "set-admin": "node scripts/set-admin.ts",
     "typecheck": "tsc",
-    "test": "node --test test/*.test.ts"
+    "test": "node --test --test-concurrency=1 test/*/*.test.ts"
   },
   "dependencies": {
     "aws4fetch": "^1.0.20",

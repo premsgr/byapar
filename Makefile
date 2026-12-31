@@ -1,6 +1,6 @@
 .DEFAULT_GOAL := help
-.PHONY: help setup install install-node install-mobile run run-api set-owner mobile mobile-android-build \
-        test test-node mobile-test ci-quality services-up services-down services-logs services-ps \
+.PHONY: help setup install install-node install-mobile run run-api run-admin set-admin mobile mobile-android-build \
+        test test-node test-admin mobile-test ci-quality services-up services-down services-logs services-ps \
         docker-up docker-down docker-logs deploy db-export
 
 -include api-node/.env
@@ -11,6 +11,7 @@ MINIO_PORT ?= 63006
 export PATH := $(PATH):$(HOME)/flutter/bin
 
 API_NODE := api-node
+ADMIN := admin
 MOBILE := mobile
 DB_URL = postgres://byapar:$(DB_PASSWORD)@127.0.0.1:$(DB_PORT)
 
@@ -43,9 +44,12 @@ run-api: export DATABASE_URL = $(DB_URL)/byapar
 run-api: ## Start only the API, with reload
 	cd $(API_NODE) && npm run start:dev
 
-set-owner: export DATABASE_URL = $(DB_URL)/byapar
-set-owner: ## Set the owner's login and sign out their phones (PHONE=<10 digits> PIN=<6 digits>)
-	@cd $(API_NODE) && node scripts/set-owner.ts $(PHONE) $(PIN)
+run-admin: ## Start the admin app on port 3001; the API must be running
+	cd $(ADMIN) && npm start
+
+set-admin: export DATABASE_URL = $(DB_URL)/byapar
+set-admin: ## Set an admin's login and sign it out (PHONE=<10 digits> PIN=<6 digits>)
+	@cd $(API_NODE) && node scripts/set-admin.ts $(PHONE) $(PIN)
 
 mobile: ## Run the app on a phone or emulator (API_URL=, default is the emulator's host)
 	cd $(MOBILE) && flutter run $(if $(API_URL),--dart-define=API_URL=$(API_URL))
@@ -54,13 +58,16 @@ mobile-android-build: ## Build the release APK (API_URL=https://your-domain)
 	@test -n "$(API_URL)" || { echo "✗ Set API_URL=https://your-domain" >&2; exit 1; }
 	cd $(MOBILE) && flutter build apk --dart-define=API_URL=$(API_URL)
 
-test: test-node mobile-test ## Run all tests
+test: test-node test-admin mobile-test ## Run all tests
 
 test-node: export TEST_DATABASE_URL = $(DB_URL)/byapar_test
 test-node: services-up ## Run the API tests in a fresh byapar_test database
 	docker compose exec -T db dropdb -U byapar --if-exists --force byapar_test
 	docker compose exec -T db createdb -U byapar byapar_test
 	cd $(API_NODE) && npm test
+
+test-admin: ## Run the admin app's tests
+	cd $(ADMIN) && npm test
 
 mobile-test: ## Run the Flutter tests
 	cd $(MOBILE) && flutter test

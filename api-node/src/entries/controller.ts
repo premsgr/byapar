@@ -1,6 +1,5 @@
 import type { FastifyInstance } from 'fastify'
 import { date, id, money, object, uuid } from '../common/schemas.ts'
-import type { Db } from '../database/db.ts'
 import {
   listEntries,
   recordEntry,
@@ -13,7 +12,7 @@ import {
 const params = object(['id'], { id: uuid })
 const billNumber = { type: 'string', maxLength: 50 }
 
-export function entryRoutes(app: FastifyInstance, db: Db) {
+export function entryRoutes(app: FastifyInstance) {
   app.post<{ Body: Entry }>(
     '/entries',
     {
@@ -33,7 +32,7 @@ export function entryRoutes(app: FastifyInstance, db: Db) {
       },
     },
     async (req, reply) => {
-      const error = await recordEntry(db, req.body)
+      const error = await recordEntry(req.db, req.body)
       return error ? reply.code(400).send({ error }) : reply.code(201).send({ id: req.body.id })
     },
   )
@@ -45,20 +44,20 @@ export function entryRoutes(app: FastifyInstance, db: Db) {
         querystring: object(['kind', 'from', 'to'], { kind: { enum: ['sale', 'purchase'] }, from: date, to: date }),
       },
     },
-    (req) => listEntries(db, req.query),
+    (req) => listEntries(req.db, req.query),
   )
 
   app.patch<{ Params: { id: string }; Body: { billNumber: string } }>(
     '/entries/:id',
     { schema: { params, body: object(['billNumber'], { billNumber }) } },
     async (req, reply) => {
-      const error = await setBillNumber(db, req.params.id, req.body.billNumber)
+      const error = await setBillNumber(req.db, req.params.id, req.body.billNumber)
       return error ? reply.code(error === 'not_found' ? 404 : 400).send({ error }) : { id: req.params.id }
     },
   )
 
   app.post<{ Params: { id: string } }>('/entries/:id/void', { schema: { params } }, async (req, reply) => {
-    const error = await voidEntry(db, req.params.id)
+    const error = await voidEntry(req.db, req.params.id)
     return error ? reply.code(error === 'not_found' ? 404 : 400).send({ error }) : { id: req.params.id }
   })
 }

@@ -1,13 +1,26 @@
 import type { FastifyInstance } from 'fastify'
 import { loginPhone, newPin, object } from '../common/schemas.ts'
-import type { Db } from '../database/db.ts'
-import { changePin, getProfile, login, saveProfile, signedInUser, type Profile, type Role } from './service.ts'
+import type { BusinessDb, Db } from '../database/db.ts'
+import {
+  changePin,
+  getProfile,
+  isOwnerOf,
+  isSignedInAdmin,
+  listOwnBusinesses,
+  login,
+  saveProfile,
+  signedInUser,
+  type Profile,
+  type Role,
+} from './service.ts'
 
 declare module 'fastify' {
   interface FastifyRequest {
     userId: number
     /** Null for the owner. */
     employeeId: number | null
+    /** The business this request is for. Not set for routes that are open to 'any' role. */
+    db: BusinessDb
   }
 }
 
@@ -15,13 +28,17 @@ declare module 'fastify' {
 const employeePhotos = new Set<string | undefined>([
   '/products/:id/photo',
   '/employees/:id/photo',
-  '/business/:id/photo',
+  '/business/photo',
 ])
 
-/** Lets only this role, or everyone who is signed in, use the routes registered on app. */
+/**
+ * Lets only this role, or everyone who is signed in, use the routes registered on app.
+ * It also opens the business: an employee's own, or the one an owner names in the x-business header.
+ */
 export function requireRole(app: FastifyInstance, db: Db, role: Role | 'any') {
   app.decorateRequest('userId', 0)
   app.decorateRequest('employeeId', null)
+  app.decorateRequest('db', null as unknown as BusinessDb)
   app.addHook('onRequest', async (req, reply) => {
     const user = await signedInUser(db, req.headers.authorization)
     if (!user) return reply.code(401).send({ error: 'signed_out' })
@@ -30,20 +47,36 @@ export function requireRole(app: FastifyInstance, db: Db, role: Role | 'any') {
     const isPhoto = req.method === 'GET' && employeePhotos.has(req.routeOptions.url)
     if (role === 'owner' && user.employeeId !== null && !isPhoto) return reply.code(403).send({ error: 'owner_only' })
     if (role === 'employee' && user.employeeId === null) return reply.code(403).send({ error: 'employee_only' })
+    if (role === 'any') return
+    if (user.businessId !== null) {
+      req.db = db.business(user.businessId)
+      return
+    }
+    // Sent with every request, not kept on the session: a save that is still on its way while the owner
+    // switches must not land in the other business.
+    const header = String(req.headers['x-business'])
+    const businessId = /^[1-9][0-9]{0,8}$/.test(header) ? Number(header) : 0
+    if (!(await isOwnerOf(db, user.id, businessId))) return reply.code(403).send({ error: 'not_your_business' })
+    req.db = db.business(businessId)
   })
 }
+
+/** Lets only a session of the admin page use the routes registered on app. */
+export function requireAdmin(app: FastifyInstance, db: Db) {
+  app.addHook('onRequest', async (req, reply) => {
+    if (!(await isSignedInAdmin(db, req.headers.authorization))) return reply.code(401).send({ error: 'signed_out' })
+  })
+}
+
+export const loginBody = object(['phone', 'pin'], {
+  phone: { type: 'string', maxLength: 20 },
+  pin: { type: 'string', maxLength: 20 },
+})
 
 export function authRoutes(app: FastifyInstance, db: Db) {
   app.post<{ Body: { phone: string; pin: string } }>(
     '/login',
-    {
-      schema: {
-        body: object(['phone', 'pin'], {
-          phone: { type: 'string', maxLength: 20 },
-          pin: { type: 'string', maxLength: 20 },
-        }),
-      },
-    },
+    { schema: { body: loginBody } },
     async (req, reply) => {
       const session = await login(db, req.body.phone, req.body.pin)
       return session ?? reply.code(401).send({ error: 'wrong_login' })
@@ -51,7 +84,7 @@ export function authRoutes(app: FastifyInstance, db: Db) {
   )
 }
 
-/** The owner's own name and login phone. Their photo is under /users. */
+/** The owner's own name and login phone. */
 export function profileRoutes(app: FastifyInstance, db: Db) {
   app.get('/me/profile', (req) => getProfile(db, req.userId))
 
@@ -73,8 +106,10 @@ export function profileRoutes(app: FastifyInstance, db: Db) {
   )
 }
 
-/** For both roles. */
-export function pinRoutes(app: FastifyInstance, db: Db) {
+/** For both roles, before a business is chosen. */
+export function accountRoutes(app: FastifyInstance, db: Db) {
+  app.get('/me/businesses', (req) => listOwnBusinesses(db, req.userId))
+
   app.put<{ Body: { oldPin: string; pin: string } }>(
     '/me/pin',
     { schema: { body: object(['oldPin', 'pin'], { oldPin: { type: 'string', maxLength: 20 }, pin: newPin }) } },
