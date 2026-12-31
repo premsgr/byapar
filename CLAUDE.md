@@ -11,9 +11,9 @@ A phone app for the owners of furniture workshops: attendance, advances, expense
 
 | Part | Stack | Port | Purpose |
 | --- | --- | --- | --- |
-| `api-node/` | Fastify 5, TypeScript run directly by Node, raw SQL via `pg` | 3000 | JSON API |
+| `api-node/` | Fastify 5, TypeScript run directly by Node, raw SQL via `pg` | 63000 | JSON API |
 | `mobile/` | Flutter (Android), `http`, Material 3 | | The owner's app |
-| `admin/` | Plain HTML, CSS and JavaScript, served by a small Node server without dependencies | 3001 | The admin's web page |
+| `admin/` | Plain HTML, CSS and JavaScript, served by a small Node server without dependencies | 63001 | The admin's web page |
 | `dockerServices/` | Postgres 18, MinIO, Caddy (production only) | 63005 (Postgres), 63006 (MinIO) | Infrastructure and backups |
 
 The salary rules are in [README.md](README.md#salary-rules). They decide how much people are paid, so don't change them unless asked. The same goes for [who sees what](README.md#who-sees-what), the [purchase and sale rules](README.md#purchase-and-sale-rules) and the [project](README.md#project-rules), [stock](README.md#stock-rules) and [bill rules](README.md#bill-rules).

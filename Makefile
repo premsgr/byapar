@@ -4,6 +4,7 @@
         docker-up docker-down docker-logs deploy db-export
 
 -include api-node/.env
+API_PORT ?= 63000
 DB_PORT ?= 63005
 MINIO_PORT ?= 63006
 
@@ -38,13 +39,15 @@ install-node:
 install-mobile:
 	cd $(MOBILE) && flutter pub get
 
-run: services-up run-api ## Start Postgres and MinIO, then the API with reload on port 3000
+run: services-up run-api ## Start Postgres and MinIO, then the API with reload on port 63000
 
 run-api: export DATABASE_URL = $(DB_URL)/byapar
+run-api: export PORT = $(API_PORT)
 run-api: ## Start only the API, with reload
 	cd $(API_NODE) && npm run start:dev
 
-run-admin: ## Start the admin app on port 3001; the API must be running
+run-admin: export API_URL = http://127.0.0.1:$(API_PORT)
+run-admin: ## Start the admin app on port 63001; the API must be running
 	cd $(ADMIN) && npm start
 
 set-admin: export DATABASE_URL = $(DB_URL)/byapar

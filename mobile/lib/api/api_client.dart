@@ -120,7 +120,7 @@ class ApiException implements Exception {
 class Api {
   Api({http.Client? client}) : _client = client ?? http.Client();
 
-  static const _url = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:3000');
+  static const _url = String.fromEnvironment('API_URL', defaultValue: 'http://10.0.2.2:63000');
   static const _storage = FlutterSecureStorage();
 
   final http.Client _client;

@@ -21,9 +21,9 @@ Needs Docker, Node 24 or newer, and Flutter 3.50.4 or newer (Dart 3.14.4).
 
 ```sh
 make setup                                  # first time: api-node/.env, dependencies, Postgres, MinIO
-make run                                    # Postgres (63005), MinIO (63006) and the API (3000), with reload
+make run                                    # Postgres (63005), MinIO (63006) and the API (63000), with reload
 make set-admin PHONE=98XXXXXXXX PIN=123456  # in a second terminal: the admin's login
-make run-admin                              # the admin app on http://localhost:3001: create a business and its owner there
+make run-admin                              # the admin app on http://localhost:63001: create a business and its owner there
 make mobile                                 # the app, on an emulator
 ```
 
@@ -31,9 +31,9 @@ If your `api-node/.env` is older than phase 2, add a `MINIO_PASSWORD` to it (`op
 
 Owners can change their PIN in the app. If one is forgotten, the admin sets a new one in the admin app, which also signs out that owner's phones. A forgotten admin PIN is set again with `make set-admin`. Owners give their employees logins in the app.
 
-For a real phone on the same Wi-Fi: `make mobile API_URL=http://<computer's IP>:3000`.
+For a real phone on the same Wi-Fi: `make mobile API_URL=http://<computer's IP>:63000`.
 
-`make docker-up` runs the API in a container instead of `make run`. Both use port 3000, so stop one before you start the other.
+`make docker-up` runs the API in a container instead of `make run`. Both use port 63000, so stop one before you start the other.
 The container answers only this computer unless `api-node/.env` has `API_BIND=0.0.0.0`.
 
 ## Tests

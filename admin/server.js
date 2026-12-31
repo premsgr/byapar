@@ -40,8 +40,8 @@ function forward(apiUrl, req, res) {
 }
 
 if (import.meta.main) {
-  const port = Number(process.env.PORT ?? 3001)
-  createServer(process.env.API_URL ?? 'http://127.0.0.1:3000').listen(port, '127.0.0.1', () =>
+  const port = Number(process.env.PORT ?? 63001)
+  createServer(process.env.API_URL ?? 'http://127.0.0.1:63000').listen(port, '127.0.0.1', () =>
     console.log(`Admin app: http://localhost:${port}`),
   )
 }

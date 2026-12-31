@@ -17,4 +17,4 @@ services:
       MINIO_PASSWORD: ${MINIO_PASSWORD}
       FIREBASE_KEY: ${FIREBASE_KEY:-}
     ports:
-      - ${API_BIND:-127.0.0.1}:${API_PORT:-3000}:3000
+      - ${API_BIND:-127.0.0.1}:${API_PORT:-63000}:3000
