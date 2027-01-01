@@ -114,6 +114,9 @@ class _EmployeeFormState extends State<EmployeeForm> {
   late bool _active = _old?['active'] as bool? ?? true;
   late String? _loginPhone = _old?['loginPhone'] as String?;
 
+  /// Sent with a new employee, so that a retry does not add them twice.
+  final _requestId = newId();
+
   /// For a new employee. A login is changed later on its own screen.
   final _pin = TextEditingController();
   Uint8List? _photo;
@@ -200,8 +203,11 @@ class _EmployeeFormState extends State<EmployeeForm> {
     Json employee;
     try {
       if (_old == null) {
-        employee =
-            await widget.api.post('/employees', {...body, if (pin.isNotEmpty) 'pin': pin}) as Json;
+        employee = await widget.api.post('/employees', {
+          ...body,
+          'requestId': _requestId,
+          if (pin.isNotEmpty) 'pin': pin,
+        }) as Json;
       } else {
         employee = await widget.api.patch('/employees/${_old['id']}', {
           ...body,

@@ -31,7 +31,7 @@ class _ItemFields {
   final TextEditingController name, quantity, price, size, note;
   List<TextEditingController> get _fields => [name, quantity, price, size, note];
 
-  /// The product it is, for the code and photo on the bill. Null for an older item whose name was typed.
+  /// The product it is, for the code and photo on the bill. Null when its name was typed on the bill that started the project.
   Json? product;
 
   static String _text(dynamic value) => value == null || value == 0 ? '' : number(value as num);

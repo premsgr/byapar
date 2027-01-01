@@ -20,8 +20,7 @@ export type Business = {
   phone: string
   pan: string
   vatRegistered: boolean
-  /** Older apps do not send it, which keeps what was chosen. */
-  billHides?: BillPart[]
+  billHides: BillPart[]
 }
 export type NewBill = {
   id: string
@@ -56,8 +55,7 @@ export type Bill = {
   number: string
   date: string
   bsDate: string
-  /** Bills from before there was a choice have no hides and no logoKey. */
-  seller: Omit<Business, 'vatRegistered' | 'billHides'> & { hides?: BillPart[]; logoKey?: string }
+  seller: Omit<Business, 'vatRegistered' | 'billHides'> & { hides: BillPart[]; logoKey?: string }
   customerName: string
   customerAddress: string
   customerPan: string
@@ -182,7 +180,6 @@ export function createDirectBill(db: BusinessDb, { partyId, items, settled, proj
       const asked = (all: Item[]) => JSON.stringify(all.map((i) => [i.productId ?? i.name, i.quantity, i.price]))
       return earlier.same && asked(earlier.items) === asked(lines.items) ? null : 'already_saved'
     }
-    if (products.some((p) => !p.code)) return 'no_code'
 
     if (project) {
       if (await lockProject(tx, project.id)) return 'already_saved'

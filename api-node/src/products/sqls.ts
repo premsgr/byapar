@@ -47,14 +47,14 @@ export async function nextCode(tx: PoolClient, prefix: string) {
   return rows[0].code as string
 }
 
-export async function findByRequest(db: BusinessDb, requestId?: string) {
+export async function findByRequest(db: BusinessDb, requestId: string) {
   const { rows } = await db.query('select id from products where request_id = $1', [requestId])
   return rows[0]
 }
 
 export async function insertProduct(
   tx: PoolClient,
-  { name, size, price, code, requestId }: { name: string; size: string; price: number; code: string | null; requestId?: string },
+  { name, size, price, code, requestId }: { name: string; size: string; price: number; code: string; requestId: string },
 ) {
   const { rows } = await tx.query(
     'insert into products (name, size, price, code, request_id) values ($1, $2, $3, $4, $5) returning id',
@@ -79,7 +79,7 @@ export async function isBilled(tx: PoolClient, id: string | number) {
 export async function updateProduct(
   tx: PoolClient,
   id: string | number,
-  { name, size, price, code }: { name: string; size?: string; price?: number; code: string | null },
+  { name, size, price, code }: { name: string; size?: string; price?: number; code: string },
 ) {
   await tx.query(
     `update products set name = $2, price = coalesce($3, price), code = $4, size = coalesce($5, size)

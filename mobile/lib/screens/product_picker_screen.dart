@@ -3,14 +3,13 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_client.dart';
 import '../utils/format.dart';
 import '../widgets/backdrop_scaffold.dart';
-import '../widgets/dialogs.dart';
 import '../widgets/loader.dart';
 import '../widgets/product_tile.dart';
 import '../widgets/save_bar.dart';
 import 'stock_item_form_screen.dart';
 import '../utils/language.dart';
 
-/// Finds a piece of furniture by name or code, or adds a new one. Closes with it; it always has a code.
+/// Finds a piece of furniture by name or code, or adds a new one. Closes with it.
 class ProductPickerScreen extends StatefulWidget {
   const ProductPickerScreen({super.key, required this.api});
   final Api api;
@@ -39,23 +38,18 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
     _products = widget.api.get('/products');
   }
 
-  /// Opens the form for a new product, or for [old] when it has no code yet.
-  Future<void> _edit([Json? old]) async {
+  Future<void> _add() async {
     final product = await Navigator.push(
       context,
       MaterialPageRoute<Json>(
         builder: (_) => StockItemFormScreen(
           api: widget.api,
           isMaterial: false,
-          item: old,
           name: _search.text.trim(),
         ),
       ),
     );
-    if (product == null || !mounted) return;
-    if (product['code'] != null) return Navigator.pop(context, product);
-    showMessage(context, tr('बिलमा राख्न कोड चाहिन्छ', 'A bill needs the product to have a code'));
-    setState(_load);
+    if (product != null && mounted) Navigator.pop(context, product);
   }
 
   @override
@@ -86,7 +80,7 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
     bottomNavigationBar: SaveBar(
       label: tr('नयाँ सामान', 'New item'),
       busy: false,
-      onPressed: () => _edit(),
+      onPressed: _add,
     ),
   );
 
@@ -95,7 +89,7 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
     final found = [
       for (final p in products)
         if ('${p['name']}'.toLowerCase().contains(typed) ||
-            '${p['code'] ?? ''}'.toLowerCase().contains(englishDigits(typed)))
+            '${p['code']}'.toLowerCase().contains(englishDigits(typed)))
           p as Json,
     ];
     final isNew = typed.isNotEmpty;
@@ -115,14 +109,14 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
                 tr('“${_search.text.trim()}” नयाँ थप्ने', 'Add “${_search.text.trim()}” as new'),
                 style: Theme.of(context).textTheme.titleLarge,
               ),
-              onTap: () => _edit(),
+              onTap: _add,
             ),
           ),
         for (final p in found)
           ProductTile(
             api: widget.api,
             product: p,
-            onTap: () => p['code'] == null ? _edit(p) : Navigator.pop(context, p),
+            onTap: () => Navigator.pop(context, p),
           ),
       ],
     );

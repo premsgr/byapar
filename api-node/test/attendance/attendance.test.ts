@@ -8,12 +8,12 @@ test('bad input is rejected', async () => {
   assert.equal((await work(id, '2026-10-01', 25)).status, 400)
   assert.equal((await work(id, '2999-01-01', 8)).body.error, 'future_date')
   assert.equal((await work(999999, '2026-10-01', 8)).status, 400)
-  assert.equal((await call('PUT', '/attendance', { date: '2026-10-01', entries: [{ employeeId: id, hours: null }] })).status, 400)
+  assert.equal((await call('PUT', '/attendance', { date: '2026-10-01', entries: [{ employeeId: id, hours: null, projectId: null }] })).status, 400)
   assert.equal((await pay(id, 'advance', -5, '2026-10-01')).status, 400)
   assert.equal((await pay(id, 'salary', 5, '2026-10-01')).status, 400)
 })
 
-test('attendance suggests the last open project, and an older app does not erase it', async () => {
+test('attendance suggests the last open project', async () => {
   const id = await addProject(await addParty())
   const worker = await addEmployee()
   const mark = (date: string, hours: number, extra = {}) =>
@@ -27,7 +27,7 @@ test('attendance suggests the last open project, and an older app does not erase
   assert.deepEqual(await day('2026-10-03'), {
     employeeId: worker, name: 'Ram', hours: null, projectId: id, projectName: 'Hotel', photo: null, advanceToday: 0,
   })
-  await mark('2026-10-01', 4)
+  await mark('2026-10-01', 4, { projectId: id })
   assert.equal((await project(id)).labour, 600)
   await call('PATCH', `/projects/${id}`, { done: true })
   assert.equal((await day('2026-10-03')).projectId, null)
@@ -40,7 +40,8 @@ test('attendance suggests the last open project, and an older app does not erase
 
 test('an advance given with the attendance is stored once, or not at all with a day that fails', async () => {
   const [ram, sita] = [await addEmployee(), await addEmployee()]
-  const save = (entries: object[], date = '2026-10-05') => call('PUT', '/attendance', { date, entries })
+  const save = (entries: object[], date = '2026-10-05') =>
+    call('PUT', '/attendance', { date, entries: entries.map((e) => ({ projectId: null, ...e })) })
   const day = async (id: number) =>
     (await call('GET', '/attendance?date=2026-10-05')).body.find((r: { employeeId: number }) => r.employeeId === id)
   const advance = { id: randomUUID(), amount: 500 }
@@ -52,7 +53,7 @@ test('an advance given with the attendance is stored once, or not at all with a 
   assert.deepEqual([(await day(ram)).advanceToday, (await day(sita)).advanceToday], [500, 0])
   assert.equal((await salary(ram)).due, -500)
 
-  // Another one is added to the first, and an older app sends none.
+  // Another one is added to the first, and saving the day again adds none.
   await save([{ employeeId: ram, hours: 8, advance: { id: randomUUID(), amount: 300 } }])
   await save([{ employeeId: ram, hours: 8 }])
   assert.equal((await day(ram)).advanceToday, 800)

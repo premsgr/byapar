@@ -38,11 +38,13 @@ services:
     image: caddy:2-alpine
     profiles: [prod]
     restart: unless-stopped
-    command: caddy reverse-proxy --from ${DOMAIN:-localhost} --to api:3000
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
     ports:
       - 80:80
       - 443:443
     volumes:
+      - ./dockerServices/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy:/data
 
 volumes:

@@ -53,8 +53,8 @@ class _StockItemFormScreenState extends State<StockItemFormScreen> {
   /// Sent with a new product, so that a retry does not add it twice.
   final _requestId = newId();
 
-  /// A product that has a code keeps it, unless he asks to change it.
-  late bool _showCode = !widget.isMaterial && _old?['code'] == null;
+  /// A product keeps its code, unless he asks to change it.
+  late bool _showCode = !widget.isMaterial && _old == null;
   Future<dynamic>? _products, _options;
 
   /// Asked for here only while the product has none. Its own screen replaces one.
@@ -116,7 +116,7 @@ class _StockItemFormScreenState extends State<StockItemFormScreen> {
       return showMessage(context, tr('दाम मिलेन', 'The price is not valid'));
     }
     final prefix = _showCode ? _prefix : null;
-    // Only an older product may be saved without a code, when he has not started choosing one.
+    // One that has a code keeps it when he has not started choosing another.
     final started =
         _kind != null ||
         _colour != null ||
@@ -398,7 +398,7 @@ class _StockItemFormScreenState extends State<StockItemFormScreen> {
     builder: (context, snapshot) {
       final same = [
         for (final p in snapshot.data as List? ?? const [])
-          if ('${p['code'] ?? ''}'.replaceFirst(RegExp(r'[0-9]+$'), '') == prefix) p as Json,
+          if ('${p['code']}'.replaceFirst(RegExp(r'[0-9]+$'), '') == prefix) p as Json,
       ];
       if (same.isEmpty) return const SizedBox.shrink();
       return Card.outlined(

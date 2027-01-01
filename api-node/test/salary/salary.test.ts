@@ -8,7 +8,7 @@ test('26 days, 20 overtime hours and 8,000 taken leaves 26,200', async () => {
   const id = await addEmployee()
   for (let d = 1; d <= 26; d++) await work(id, `2026-10-${String(d).padStart(2, '0')}`, d <= 5 ? 12 : 8)
   await pay(id, 'advance', 5000, '2026-10-10')
-  await pay(id, 'expense', 3000, '2026-10-12')
+  await pay(id, 'advance', 3000, '2026-10-12')
   const s = await salary(id)
   assert.equal(s.overtime, 20)
   assert.equal(s.earned, 34200)

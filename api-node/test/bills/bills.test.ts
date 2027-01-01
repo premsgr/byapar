@@ -3,7 +3,6 @@ import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import {
   addParty,
-  addProduct,
   addProject,
   app,
   balance,
@@ -12,9 +11,11 @@ import {
   counts,
   directBill,
   enter,
+  item,
   makeBill,
   move,
   nepalToday,
+  newProduct,
   project,
   seller,
   signedIn,
@@ -47,7 +48,7 @@ test('a bill needs the business details, and puts its total in the balance', asy
   assert.equal((await enter(customer, 'sale', 1, { projectId: id })).body.error, 'billed')
   const [sale] = (await call('GET', `/parties/${customer}`)).body.entries
   assert.equal((await call('POST', `/entries/${sale.id}/void`)).body.error, 'billed')
-  const change = { name: 'Hotel', partyId: customer, items: [{ name: 'Bed', quantity: 1, price: 15000 }] }
+  const change = { name: 'Hotel', partyId: customer, note: '', items: [item('Bed', 1, 15000)] }
   assert.equal((await call('PUT', `/projects/${id}`, change)).body.error, 'billed')
 
   assert.equal((await call('POST', `/bills/${body.id}/void`)).status, 200)
@@ -101,7 +102,7 @@ test('bill numbers run in order in each fiscal year, and VAT is charged only whe
 test('a bill without a project adds the sale and takes the pieces out of stock', async () => {
   const customer = await addParty()
   const add = async (codePrefix: string) =>
-    (await call('POST', '/products', { name: randomUUID(), codePrefix })).body as { id: number; code: string }
+    (await newProduct(codePrefix)).body as { id: number; code: string }
   const [sofa, chair, table] = [await add('SOW'), await add('CHW'), await add('TAW')]
   await move(sofa.id, null, 'painted', 5)
   await move(chair.id, null, 'painted', 1)
@@ -150,7 +151,7 @@ test('a bill without a project adds the sale and takes the pieces out of stock',
 
 test('a bill prints the product photo it was made with, and a damaged one does not stop it', async () => {
   const customer = await addParty()
-  const { id } = (await call('POST', '/products', { name: randomUUID(), codePrefix: 'SOB' })).body
+  const { id } = (await newProduct('SOB')).body
   const headers = signedIn()
   const setPhoto = (payload: Buffer) =>
     app.inject({ method: 'PUT', url: `/products/${id}/photo`, payload, headers: { ...headers, 'content-type': 'image/png' } })
@@ -191,7 +192,6 @@ test('the owner chooses what new bills print, and those already made keep their 
   const billHides = ['logo', 'phone', 'pan', 'photo', 'code', 'size', 'signature']
   assert.deepEqual((await call('PUT', '/business', { ...seller, billHides })).body.billHides, billHides)
   assert.equal((await call('PUT', '/business', { ...seller, billHides: ['total'] })).status, 400)
-  assert.deepEqual((await call('PUT', '/business', seller)).body.billHides, billHides) // an older app
   const least = await add()
   assert.deepEqual((await getBill(least)).seller.hides, billHides)
   await call('PUT', '/business', { ...seller, billHides: [] })
@@ -202,7 +202,7 @@ test('the owner chooses what new bills print, and those already made keep their 
 
 test('a project item can be a product, whose code and photo go on the bill', async () => {
   const customer = await addParty()
-  const { id: productId, code } = (await call('POST', '/products', { name: randomUUID(), codePrefix: 'CUW' })).body
+  const { id: productId, code } = (await newProduct('CUW')).body
   await move(productId, null, 'painted', 5)
   const headers = signedIn()
   await app.inject({
@@ -211,20 +211,17 @@ test('a project item can be a product, whose code and photo go on the bill', asy
   })
   const { photo } = (await call('GET', `/products/${productId}`)).body
   const items = [
-    { name: 'Big cupboard', quantity: 2, price: 9000, productId },
-    { name: 'Repair', quantity: 1.5, price: 100, productId: null },
+    item('Big cupboard', 2, 9000, { productId }),
+    item('Repair', 1.5, 100),
   ]
   const id = await addProject(customer, { items })
   const links = async () =>
     (await project(id)).items.map((i: { productId: number; code: string; photo: string }) => [i.productId, i.code, i.photo])
   const linked = [[productId, code, photo], [null, null, null]]
   assert.deepEqual(await links(), linked)
-  const save = (items: object[]) => call('PUT', `/projects/${id}`, { name: 'Hotel', partyId: customer, items })
+  const save = (items: object[]) => call('PUT', `/projects/${id}`, { name: 'Hotel', partyId: customer, note: '', items })
   assert.equal((await save([{ ...items[0], productId: 999999 }])).body.error, 'unknown_product')
 
-  // An older app sends no product, and must not erase it.
-  await save(items.map(({ productId: _, ...item }) => item))
-  assert.deepEqual(await links(), linked)
   await save([{ ...items[0], productId: null }, items[1]])
   assert.deepEqual((await links())[0], [null, null, null])
   await save(items)
@@ -239,7 +236,7 @@ test('a project item can be a product, whose code and photo go on the bill', asy
 
 test('a bill made before the work starts begins its project and records the advance', async () => {
   const customer = await addParty()
-  const { id: productId } = (await call('POST', '/products', { name: 'Bed', codePrefix: 'BDW', size: '6x7' })).body
+  const { id: productId } = (await newProduct('BDW', { name: 'Bed', size: '6x7' })).body
   await move(productId, null, 'painted', 5)
   const items = [{ productId, quantity: 2, price: 20000 }, { name: 'Shelf', quantity: 3, price: 5000 }]
   const started = { id: randomUUID(), name: ' Hotel ' }
@@ -275,10 +272,10 @@ test('a bill made before the work starts begins its project and records the adva
 
 test('a bill keeps the size it was made with, and the size on a project item comes first', async () => {
   const customer = await addParty()
-  const { id: productId } = (await call('POST', '/products', { name: 'Table', codePrefix: 'TAB', size: '7x4' })).body
+  const { id: productId } = (await newProduct('TAB', { name: 'Table', size: '7x4' })).body
   const line = { productId, quantity: 1, price: 100 }
   const direct = (await directBill(customer, [line])).body.id
-  const items = [{ ...line, name: 'Table', size: '6x4' }, { ...line, name: 'Table' }]
+  const items = [item('Table', 1, 100, { productId, size: '6x4' }), item('Table', 1, 100, { productId })]
   const ofProject = (await makeBill(await addProject(customer, { items }))).body.id
   await call('PATCH', `/products/${productId}`, { name: 'Table', size: '1x1' })
   const sizes = async (id: string) => (await getBill(id)).items.map((i: { size: string }) => i.size)
@@ -289,7 +286,7 @@ test('a bill keeps the size it was made with, and the size on a project item com
 
 test('two bills at once cannot take the same pieces, and bad ones change nothing', async () => {
   const customer = await addParty()
-  const { id } = (await call('POST', '/products', { name: randomUUID(), codePrefix: 'BEW' })).body
+  const { id } = (await newProduct('BEW')).body
   await move(id, null, 'painted', 3)
   const items = [{ productId: id, quantity: 2, price: 100 }]
   const results = await Promise.all([1, 2].map(() => directBill(customer, items)))
@@ -297,8 +294,6 @@ test('two bills at once cannot take the same pieces, and bad ones change nothing
   assert.deepEqual(await counts(id), [0, 0, 0])
 
   const last = Math.max(...(await Promise.all(results.map((r) => getBill(r.body.id)))).map((b) => count(b.number)))
-  const codeless = await addProduct()
-  assert.equal((await directBill(customer, [{ productId: codeless, quantity: 1, price: 1 }])).body.error, 'no_code')
   assert.equal((await directBill(customer, [{ productId: 999999, quantity: 1, price: 1 }])).body.error, 'unknown_product')
   assert.equal((await directBill(customer, items, { settled: 201 })).body.error, 'settled_too_much')
   assert.equal((await directBill(customer, items, { discount: 200 })).body.error, 'discount_too_much')

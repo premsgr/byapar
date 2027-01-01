@@ -28,7 +28,7 @@ export function billPdf(bill: Bill, photos: Map<string, Buffer>): Promise<Buffer
     doc.font(weight).fontSize(size).text(text, { align })
 
   const { seller } = bill
-  const shows = (part: BillPart) => !seller.hides?.includes(part)
+  const shows = (part: BillPart) => !seller.hides.includes(part)
   const { left, right: rightMargin, top } = doc.page.margins
   const logo = shows('logo') ? photos.get(seller.logoKey ?? '') : undefined
   let inset = 0

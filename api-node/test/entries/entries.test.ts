@@ -121,7 +121,7 @@ test('a purchase keeps the supplier bill number, and the PAN comes from the supp
   const sale = (await enter(supplier, 'sale', 5)).body.id
   assert.equal((await call('PATCH', `/entries/${sale}`, { billNumber: '1' })).body.error, 'not_a_purchase')
 
-  // An older app does not send the PAN, so it stays.
+  // A PAN that is not sent stays.
   assert.equal((await call('PATCH', `/parties/${supplier}`, { phone: '98' })).body.pan, '123123123')
   assert.equal((await call('PATCH', `/parties/${supplier}`, { pan: '12' })).status, 400)
   assert.deepEqual((await project(await addProject(supplier))).customer, { address: '', pan: '123123123' })

@@ -59,6 +59,7 @@ mobile: ## Run the app on a phone or emulator (API_URL=, default is the emulator
 
 mobile-android-build: ## Build the release APK (API_URL=https://your-domain)
 	@test -n "$(API_URL)" || { echo "✗ Set API_URL=https://your-domain" >&2; exit 1; }
+	@test -f $(MOBILE)/android/key.properties || { echo "✗ Make the signing key first: see docs/deployment.md" >&2; exit 1; }
 	cd $(MOBILE) && flutter build apk --dart-define=API_URL=$(API_URL)
 
 test: test-node test-admin mobile-test ## Run all tests

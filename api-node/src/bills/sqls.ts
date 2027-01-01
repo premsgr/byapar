@@ -21,7 +21,7 @@ export async function getBusiness(db: BusinessDb) {
 export async function updateBusiness(db: BusinessDb, { name, address, phone, pan, vatRegistered, billHides }: Business) {
   await db.query(
     `update public.business set name = $1, address = $2, phone = $3, pan = $4, vat_registered = $5,
-       bill_hides = coalesce($6, bill_hides) where id = $7`,
+       bill_hides = $6 where id = $7`,
     [name.trim(), address.trim(), phone.trim(), pan, vatRegistered, billHides, db.businessId],
   )
 }
@@ -145,7 +145,7 @@ export async function unsoldPart(tx: PoolClient, projectId: string, total: strin
 }
 
 export async function lockProducts(tx: PoolClient, ids: number[]) {
-  const { rows } = await tx.query('select code from products where id = any($1::int[]) order by id for update', [
+  const { rows } = await tx.query('select 1 from products where id = any($1::int[]) order by id for update', [
     ids,
   ])
   return rows

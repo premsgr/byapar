@@ -7,11 +7,11 @@ import * as sqls from './sqls.ts'
 
 export { voidPayment } from './sqls.ts'
 
-/** Salary needs the month it is for. Advances and expenses count on the day they are given. */
+/** Salary needs the month it is for. An advance counts on the day it is given. */
 export type Payment = {
   id: string
   employeeId: number
-  kind: 'advance' | 'expense' | 'salary'
+  kind: 'advance' | 'salary'
   amount: number
   paidOn: string
   month?: Range

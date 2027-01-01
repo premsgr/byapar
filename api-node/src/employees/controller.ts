@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { removeEmployeeLogin, setEmployeeLogin } from '../auth/service.ts'
-import { date, idParam, loginPhone, money, newPin, object } from '../common/schemas.ts'
+import { date, idParam, loginPhone, money, newPin, object, uuid } from '../common/schemas.ts'
 import { createEmployee, listEmployees, updateEmployee, type EmployeeChanges, type NewEmployee } from './service.ts'
 
 const employeeFields = {
@@ -18,7 +18,7 @@ export function employeeRoutes(app: FastifyInstance) {
     {
       schema: {
         body: {
-          ...object(['name', 'dailyRate'], { ...employeeFields, pin: newPin }),
+          ...object(['requestId', 'name', 'dailyRate'], { requestId: uuid, ...employeeFields, pin: newPin }),
           if: { required: ['pin'] },
           then: { required: ['phone'], properties: { phone: loginPhone } },
         },

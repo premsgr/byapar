@@ -56,12 +56,16 @@ export async function removeEmployeeLogin(db: BusinessDb, employeeId: string) {
   await db.query('delete from public.users where business_id = $1 and employee_id = $2', [db.businessId, employeeId])
 }
 
-/** Undefined when there is no such user or the account is locked. */
+/**
+ * Undefined when there is no such user or the account is locked. Every fifth wrong PIN in a row locks it,
+ * each time for twice as long, up to a day: a PIN is short enough to be guessed by a patient program.
+ */
 export async function countAttempt(db: Db, column: 'phone' | 'id', value: string | number) {
   const { rows } = await db.query(
     `update public.users set
-       failed_attempts = case when failed_attempts >= 5 then 1 else failed_attempts + 1 end,
-       locked_until = case when failed_attempts = 4 then now() + interval '15 minutes' end
+       failed_attempts = failed_attempts + 1,
+       locked_until = case when failed_attempts % 5 = 4
+         then now() + least(interval '15 minutes' * power(2, least(failed_attempts / 5, 7)), interval '1 day') end
      where ${column} = $1 and (locked_until is null or locked_until < now())
      returning id, pin_hash, is_admin as "isAdmin", business_id as "businessId", employee_id as "employeeId"`,
     [value],

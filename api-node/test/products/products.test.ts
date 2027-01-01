@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { before, test } from 'node:test'
-import { addParty, addProduct, app, call, counts, directBill, move, seller, signedIn } from '../helpers.ts'
+import { addParty, addProduct, app, call, counts, directBill, move, newProduct, seller, signedIn } from '../helpers.ts'
 
 // Without the business details there are no bills.
 before(() => call('PUT', '/business', seller))
@@ -62,18 +62,18 @@ test('two moves at once cannot take the same pieces, and a retry counts once', a
 })
 
 test('a new product gets the next code of its kind, and keeps it once billed', async () => {
-  const add = (codePrefix?: string, extra = {}) =>
-    call('POST', '/products', { name: randomUUID(), price: 25000, codePrefix, ...extra })
+  const add = (codePrefix: string) => newProduct(codePrefix, { price: 25000 })
   const sofas = await Promise.all([1, 2, 3].map(() => add('SO3W')))
   assert.deepEqual(sofas.map((r) => r.body.code).sort(), ['SO3W1', 'SO3W2', 'SO3W3'])
   assert.equal(sofas[0].body.price, 25000)
   assert.equal((await add('SO3B')).body.code, 'SO3B1')
   assert.equal((await add('SOW')).body.code, 'SOW1')
+  assert.equal((await call('POST', '/products', { requestId: randomUUID(), name: 'Sofa' })).status, 400)
   for (const bad of ['SO3', 'so3w', 'S3W', 'SO3W1']) assert.equal((await add(bad)).status, 400)
 
-  // An older app sends only the name, which must not erase the price or the code.
+  // What is not sent stays.
   const { id, code } = sofas[0].body
-  const patch = (body: object) => call('PATCH', `/products/${id}`, { name: 'Old app sofa', ...body })
+  const patch = (body: object) => call('PATCH', `/products/${id}`, { name: 'Sofa', ...body })
   assert.deepEqual([(await patch({})).body.code, (await patch({})).body.price], [code, 25000])
   assert.equal((await patch({ codePrefix: 'SO3W' })).body.code, code)
   assert.equal((await patch({ codePrefix: 'SO2W' })).body.code, 'SO2W1')
@@ -85,7 +85,7 @@ test('a new product gets the next code of its kind, and keeps it once billed', a
 })
 
 test('designs share a name, and keep the code and size they already had', async () => {
-  const add = (extra: object) => call('POST', '/products', { name: 'Sofa', codePrefix: 'SO3G', ...extra })
+  const add = (extra: object) => newProduct('SO3G', { name: 'Sofa', ...extra })
   const first = (await add({ designNo: 53, size: ' 7x4 ' })).body
   assert.deepEqual([first.code, first.size], ['SO3G53', '7x4'])
   assert.equal((await add({ designNo: 53 })).body.error, 'code_taken')
@@ -98,7 +98,7 @@ test('designs share a name, and keep the code and size they already had', async 
   assert.deepEqual([retried.status, retried.body.id, retried.body.code, retried.body.size], [201, next.id, 'SO3G54', '6x3'])
 
   const patch = (body: object) => call('PATCH', `/products/${next.id}`, { name: 'Sofa', ...body })
-  assert.equal((await patch({})).body.size, '6x3') // an older app does not send the size
+  assert.equal((await patch({})).body.size, '6x3')
   assert.equal((await patch({ codePrefix: 'SO3G', designNo: 53 })).body.error, 'code_taken')
   assert.equal((await patch({ codePrefix: 'SO3G', designNo: 60, size: '' })).body.code, 'SO3G60')
   assert.equal((await patch({})).body.size, '')

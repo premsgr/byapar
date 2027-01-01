@@ -19,7 +19,7 @@ export function attendanceRoutes(app: FastifyInstance) {
             type: 'array',
             minItems: 1,
             maxItems: 500,
-            items: object(['employeeId', 'hours'], {
+            items: object(['employeeId', 'hours', 'projectId'], {
               employeeId: id,
               hours: { type: 'number', minimum: 0, maximum: 24, multipleOf: 0.5 },
               projectId: { ...uuid, nullable: true },

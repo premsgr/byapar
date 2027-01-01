@@ -7,9 +7,7 @@ import '../utils/language.dart';
 
 /// The code, size and price of a piece of furniture, as far as they are known.
 String codeAndPrice(Json product) => [
-  product['code'] == null
-      ? tr('कोड छैन', 'No code')
-      : tr('कोड ${product['code']}', 'Code ${product['code']}'),
+  tr('कोड ${product['code']}', 'Code ${product['code']}'),
   if ((product['size'] ?? '') != '') tr('साइज ${product['size']}', 'Size ${product['size']}'),
   if (product['price'] != 0) rupees(product['price'] as num),
 ].join(', ');

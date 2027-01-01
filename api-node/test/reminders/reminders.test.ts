@@ -62,7 +62,7 @@ test('money can be planned for a day, and recording it closes the plan or leaves
   await plan(hari, 'receive', 10, on(0))
   await plan(other, 'receive', 10, on(0))
   await notifyDue(business, listen)
-  await call('PUT', '/me/push', { id: 'owner-dues' })
+  await call('PUT', '/me/push', { id: 'owner-dues', english: false })
   await notifyDue(business, listen)
   assert.deepEqual(news, [
     { body: '1 to pay. Tap to see.', data: { open: 'pay', business: String(business.businessId) } },

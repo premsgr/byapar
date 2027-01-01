@@ -43,7 +43,7 @@ export function billRoutes(app: FastifyInstance, files: Files) {
     '/business',
     {
       schema: {
-        body: object(['name', 'address', 'phone', 'pan', 'vatRegistered'], {
+        body: object(['name', 'address', 'phone', 'pan', 'vatRegistered', 'billHides'], {
           name: filled,
           address: filled,
           phone: { type: 'string', maxLength: 50 },

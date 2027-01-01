@@ -17,12 +17,12 @@ class ApiException implements Exception {
   String toString() => switch (code) {
     'offline' => tr('इन्टरनेट चलेन। फेरि प्रयास गर्नुहोस्।', 'No internet connection. Try again.'),
     'wrong_login' => tr(
-      'फोन नम्बर वा पिन मिलेन। ५ पटक गलत भए १५ मिनेट पर्खनुहोस्।',
-      'Wrong phone number or PIN. After 5 wrong tries, wait 15 minutes.',
+      'फोन नम्बर वा पिन मिलेन। ५ पटक गलत भए केही समय बन्द हुन्छ, हरेक पटक झन् लामो।',
+      'Wrong phone number or PIN. After 5 wrong tries you have to wait, longer each time.',
     ),
     'wrong_pin' => tr(
-      'अहिलेको पिन मिलेन। ५ पटक गलत भए १५ मिनेट पर्खनुहोस्।',
-      'Wrong current PIN. After 5 wrong tries, wait 15 minutes.',
+      'अहिलेको पिन मिलेन। ५ पटक गलत भए केही समय बन्द हुन्छ, हरेक पटक झन् लामो।',
+      'Wrong current PIN. After 5 wrong tries you have to wait, longer each time.',
     ),
     'signed_out' => tr('फेरि भित्र जानुहोस्।', 'Please sign in again.'),
     'future_date' => tr('भोलि वा पछिको मिति राख्न मिल्दैन।', 'The date cannot be after today.'),
@@ -71,10 +71,6 @@ class ApiException implements Exception {
     'code_taken' => tr(
       'यो कोड अर्को सामानको हो। डिजाइन नं. फेर्नुहोस्।',
       'Another product has this code. Change the design no.',
-    ),
-    'no_code' => tr(
-      'सामानको कोड छैन। स्टकमा गएर कोड राख्नुहोस्।',
-      'The product has no code. Add one under Stock.',
     ),
     'sold_more' => tr(
       'ग्राहकको हिसाबमा बिलभन्दा बढी रकम चढेको छ। पहिले त्यो बेचेको रद्द गर्नुहोस्।',
@@ -159,7 +155,6 @@ class Api {
   Future<bool> restore() async {
     try {
       _token = await _storage.read(key: 'token');
-      // Phones signed in before there were roles have none: they are the owner's.
       isEmployee = await _storage.read(key: 'role') == 'employee';
       _businessId = int.tryParse(await _storage.read(key: 'business') ?? '');
     } catch (_) {

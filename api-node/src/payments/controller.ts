@@ -13,7 +13,7 @@ export function paymentRoutes(app: FastifyInstance, push: Push) {
           ...object(['id', 'employeeId', 'kind', 'amount', 'paidOn'], {
             id: uuid,
             employeeId: id,
-            kind: { enum: ['advance', 'expense', 'salary'] },
+            kind: { enum: ['advance', 'salary'] },
             amount: money,
             paidOn: date,
             month: range,

@@ -612,7 +612,8 @@ void main() {
       (request) async => http.Response(
         '{"id":"p1","name":"Hotel","note":"","done":false,"partyId":7,"partyName":"Hari",'
         '"price":70000,"sold":20000,"labour":60000,"material":15000,"other":500,"cost":75500,'
-        '"profit":-5500,"items":[],"workers":[],"purchases":[],"costs":[],"materials":[],"bills":[],"discount":0}',
+        '"profit":-5500,"items":[],"workers":[],"purchases":[],"costs":[],"materials":[],"bills":[],"discount":0,'
+        '"received":0,"due":70000,"payments":[]}',
         200,
       ),
     );
@@ -732,7 +733,7 @@ void main() {
         return http.Response('{"id":"x"}', 201);
       }
       return http.Response(
-        '{"id":1,"name":"Chair","code":null,"price":0,"parts":10,"joined":4,"painted":0,"moves":[]}',
+        '{"id":1,"name":"Chair","code":"CHW1","price":0,"parts":10,"joined":4,"painted":0,"moves":[]}',
         200,
       );
     });
@@ -1019,7 +1020,7 @@ void main() {
     expect(sent['/bills']!['settled'], 5000);
   });
 
-  testWidgets('an older product can keep having no code, or get one', (tester) async {
+  testWidgets('a product keeps its code, or gets another', (tester) async {
     Map<String, dynamic>? sent;
     final client = MockClient((request) async {
       if (request.url.path == '/product-options') {
@@ -1032,7 +1033,7 @@ void main() {
       sent = jsonDecode(request.body) as Map<String, dynamic>;
       return http.Response('{"id":1}', 200);
     });
-    Future<void> show(String? code) async {
+    Future<void> show() async {
       await tester.pumpWidget(
         MaterialApp(
           key: UniqueKey(),
@@ -1040,7 +1041,7 @@ void main() {
           home: StockItemFormScreen(
             api: Api(client: client),
             isMaterial: false,
-            item: {'id': 1, 'name': 'Door', 'code': code, 'price': 0},
+            item: {'id': 1, 'name': 'Door', 'code': 'CHW1', 'price': 0},
           ),
         ),
       );
@@ -1055,11 +1056,11 @@ void main() {
       await tester.pumpAndSettle();
     }
 
-    await show(null);
+    await show();
     await save();
     expect(sent, {'name': 'Door', 'size': '', 'price': 0});
 
-    await show('CHW1');
+    await show();
     expect(find.text('के हो?'), findsNothing);
     await tester.tap(find.text('कोड फेर्ने'));
     await tester.pumpAndSettle();
@@ -1202,9 +1203,8 @@ void main() {
       return http.Response(switch (request.url.path) {
         '/me/month' =>
           '{"salary":{"due":2000,"carried":500,"overtime":0,"hours":8,"earned":1800,"advance":300,'
-              '"expense":50,"paid":0},"days":[{"date":"2026-12-20","hours":8}],'
-              '"payments":[{"id":"y","kind":"expense","amount":50,"paidOn":"2026-12-20","note":"","voided":false},'
-              '{"id":"x","kind":"advance","amount":300,"paidOn":"2026-12-20","note":"","voided":false}]}',
+              '"paid":0},"days":[{"date":"2026-12-20","hours":8}],'
+              '"payments":[{"id":"x","kind":"advance","amount":300,"paidOn":"2026-12-20","note":"","voided":false}]}',
         '/me/projects' =>
           '[{"id":"p1","name":"Hotel","note":"Palpa","done":false,"partyName":"Hari"}]',
         '/me/projects/p1' =>
@@ -1226,9 +1226,7 @@ void main() {
     await tap('मेरो तलब');
     expect(find.text('पाउन बाँकी रु २,०००'), findsOneWidget);
     expect(find.text('पेस्की रु ३००'), findsOneWidget);
-    // An expense from an older app is an advance too.
-    expect(find.text('पेस्की रु ५०'), findsOneWidget);
-    expect(find.text('− रु ३५०'), findsOneWidget);
+    expect(find.text('− रु ३००'), findsOneWidget);
     expect(find.text('तलब दिने'), findsNothing);
     expect(find.text('रद्द'), findsNothing);
     await tester.pageBack();
@@ -1253,8 +1251,8 @@ void main() {
     expect(find.text('भित्र जानुहोस्'), findsOneWidget);
   });
 
-  testWidgets('a phone signed in before there were roles stays with the owner', (tester) async {
-    FlutterSecureStorage.setMockInitialValues({'token': 't', 'business': '1'});
+  testWidgets('a phone that is signed in opens the home of the owner', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({'token': 't', 'role': 'owner', 'business': '1'});
     final client = MockClient((_) async => http.Response('[]', 200));
     await tester.pumpWidget(ByaparApp(api: Api(client: client)));
     await tester.pumpAndSettle();
@@ -1585,7 +1583,7 @@ void main() {
         '/login' => '{"token":"t2","role":"employee"}',
         '/me/month' =>
           '{"salary":{"due":0,"carried":0,"overtime":0,"hours":0,"earned":0,"advance":0,'
-              '"expense":0,"paid":0},"days":[],"payments":[]}',
+              '"paid":0},"days":[],"payments":[]}',
         _ => '[]',
       }, 200);
     });
@@ -1870,6 +1868,9 @@ void main() {
     await save();
     expect([sent.single['phone'], sent.single['pin']], ['9811111111', '123456']);
     expect(find.textContaining('अर्कैको लगइनमा छ'), findsOneWidget); // and he can try again
+    await save();
+    expect(sent.last['requestId'], isNotNull);
+    expect(sent.last['requestId'], sent.first['requestId']); // so that they are not added twice
   });
 
   testWidgets('nothing is cut off on a small phone with large text', (tester) async {

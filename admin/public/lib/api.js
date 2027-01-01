@@ -1,6 +1,6 @@
 // The only place that talks to the API and knows the sign-in.
 const messages = {
-  wrong_login: 'Wrong phone number or PIN. After 5 wrong tries, wait 15 minutes.',
+  wrong_login: 'Wrong phone number or PIN. After 5 wrong tries you have to wait, longer each time.',
   signed_out: 'You were signed out. Sign in again.',
   phone_taken: 'This phone number already has a login. If it is an owner, choose "Someone who already has a login".',
   unknown_owner: 'This owner is no longer there. Reload the page.',

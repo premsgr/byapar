@@ -21,8 +21,8 @@ const details = {
   // The number on furniture that already has a code. Without it the next one is given.
   designNo: { type: 'integer', minimum: 1, maximum: 99_999 },
 }
-const body = (properties: object) => ({
-  ...object(['name'], properties),
+const body = (required: string[], properties: object) => ({
+  ...object(required, properties),
   dependencies: { designNo: ['codePrefix'] },
 })
 
@@ -35,7 +35,7 @@ export function productRoutes(app: FastifyInstance) {
     async (req, reply) => (await getProduct(req.db, req.params.id)) ?? reply.code(404).send({ error: 'not_found' }),
   )
 
-  const newProduct = body({ ...details, requestId: uuid })
+  const newProduct = body(['requestId', 'name', 'codePrefix'], { ...details, requestId: uuid })
   app.post<{ Body: NewProduct }>('/products', { schema: { body: newProduct } }, async (req, reply) => {
     const product = await createProduct(req.db, req.body)
     return typeof product === 'string'
@@ -45,7 +45,7 @@ export function productRoutes(app: FastifyInstance) {
 
   app.patch<{ Params: { id: string }; Body: ProductDetails }>(
     '/products/:id',
-    { schema: { params: idParam, body: body(details) } },
+    { schema: { params: idParam, body: body(['name'], details) } },
     async (req, reply) => {
       const error = await updateProduct(req.db, req.params.id, req.body)
       if (error) return reply.code(error === 'not_found' ? 404 : 409).send({ error })

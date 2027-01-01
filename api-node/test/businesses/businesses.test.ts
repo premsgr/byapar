@@ -89,11 +89,11 @@ test('businesses have the same ids, codes and bill numbers, and never each other
   const made = await Promise.all(all.map(async ([token, id]) => {
     const post = async (url: string, body: object) => (await call(token, id, 'POST', url, body)).body
     const name = `Of ${id}`
-    await call(token, id, 'PUT', '/business', { name, address: 'Palpa', phone: '', pan: '123456789', vatRegistered: false })
+    await call(token, id, 'PUT', '/business', { name, address: 'Palpa', phone: '', pan: '123456789', vatRegistered: false, billHides: [] })
     await call(token, id, 'PUT', '/business/photo', jpeg(id))
-    const employee = await post('/employees', { name, dailyRate: 100 + id })
+    const employee = await post('/employees', { requestId: randomUUID(), name, dailyRate: 100 + id })
     const party = await post('/parties', { name })
-    const product = await post('/products', { name, codePrefix: 'SO3W' })
+    const product = await post('/products', { requestId: randomUUID(), name, codePrefix: 'SO3W' })
     await call(token, id, 'PUT', `/products/${product.id}/photo`, jpeg(id + 100))
     const bill = await post('/bills', {
       id: randomUUID(), date: nepalToday, bsDate: `${Number(nepalToday.slice(0, 4)) + 57}-01-13`, discount: 0,
@@ -238,7 +238,7 @@ test('a new PIN from the admin signs the owner out, and unlocks them', async () 
 test('reminders go to each owner for each business, also when one business fails', async () => {
   await call(asha, null, 'PUT', '/me/push', { id: 'asha-phone', english: true })
   await call(bina, null, 'PUT', '/me/push', { id: 'bina-phone', english: true })
-  await call(asha, b, 'PUT', '/attendance', { date: nepalToday, entries: [{ employeeId: 1, hours: 8 }] })
+  await call(asha, b, 'PUT', '/attendance', { date: nepalToday, entries: [{ employeeId: 1, hours: 8, projectId: null }] })
   const news: string[] = []
   const errors: unknown[] = []
   const remind = () => remindAll(db, async (id, { title, data }) => {

@@ -10,7 +10,9 @@ import {
   call,
   db,
   enter,
+  item,
   month,
+  newProduct,
   owner,
   pay,
   signInOwner,
@@ -22,9 +24,9 @@ test('an employee sees only their own pay, and projects without money', async ()
   await work(ram, '2026-10-01', 12)
   await pay(ram, 'advance', 300, '2026-10-02')
   const partyId = await addParty()
-  const product = (await call('POST', '/products', { name: randomUUID(), codePrefix: 'TAB', price: 7 })).body
+  const product = (await newProduct('TAB', { price: 7 })).body
   const projectId = await addProject(partyId, {
-    note: 'Palpa', items: [{ name: 'Table', quantity: 2, price: 9000, productId: product.id, size: '6 x 4 ft', note: 'Round corners' }],
+    note: 'Palpa', items: [item('Table', 2, 9000, { productId: product.id, size: '6 x 4 ft', note: 'Round corners' })],
   })
   await enter(partyId, 'sale', 100, { projectId })
   const setLogin = (id: number, phone: string, pin = '654321') => call('PUT', `/employees/${id}/login`, { phone, pin })

@@ -8,8 +8,8 @@ export { listAttendance } from './sqls.ts'
 export type Entry = {
   employeeId: number
   hours: number
-  /** Null for no project. Left out (by an older app), the saved project stays. */
-  projectId?: string | null
+  /** Null for no project. */
+  projectId: string | null
   /** A new advance given that day, on top of earlier ones. The app makes the id, so a retry is stored once. */
   advance?: { id: string; amount: number }
 }

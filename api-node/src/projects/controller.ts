@@ -29,7 +29,7 @@ export function projectRoutes(app: FastifyInstance) {
     {
       schema: {
         params,
-        body: object(['name', 'partyId', 'items'], {
+        body: object(['name', 'partyId', 'note', 'items'], {
           name,
           partyId: id,
           note,
@@ -37,7 +37,7 @@ export function projectRoutes(app: FastifyInstance) {
             type: 'array',
             minItems: 1,
             maxItems: 100,
-            items: object(['name', 'quantity', 'price'], {
+            items: object(['name', 'quantity', 'price', 'size', 'note', 'productId'], {
               name,
               quantity: { type: 'number', minimum: 0.01, maximum: 99_999 },
               price: { ...money, minimum: 0 },

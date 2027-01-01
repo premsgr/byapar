@@ -13,16 +13,36 @@ Run every command from the repo root.
    docker compose exec api node scripts/set-admin.ts <10-digit phone> <6-digit PIN>
    ```
 
-The admin app is not part of `make deploy` yet. It answers only the computer it runs on.
+The admin app is not part of `make deploy`, and Caddy answers 404 to `/admin`, so that nobody on the internet can try admin PINs. To use it, open a tunnel from your own computer, with your local API stopped because it has the same port:
+
+```sh
+ssh -N -L 63000:127.0.0.1:63000 <user>@<server>
+```
+
+Then run `make run-admin` in a second terminal and open http://localhost:63001.
 
 ## App for the phone
+
+Once, make the key that signs the app (`keytool` comes with Java):
+
+```sh
+keytool -genkey -v -keystore ~/byapar-release.jks -keyalg RSA -keysize 2048 -validity 10000 -alias byapar
+```
+
+Then create `mobile/android/key.properties`, which git ignores:
+
+```
+storeFile=/home/<you>/byapar-release.jks
+storePassword=<password>
+keyAlias=byapar
+keyPassword=<password>
+```
+
+**Keep a copy of both files somewhere safe.** Updates only install over an app signed with the same key, and a lost key cannot be made again.
 
 ```sh
 make mobile-android-build API_URL=https://your-domain
 ```
-
-Before installing on his phone, set up your own [signing key](https://docs.flutter.dev/deployment/android#sign-the-app)
-and keep a copy: updates only install over an app signed with the same key.
 
 ## Phone notifications
 

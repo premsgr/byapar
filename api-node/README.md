@@ -5,7 +5,7 @@ Fastify API for the mobile app. Node runs the TypeScript directly. Start it with
 | Route | Purpose |
 | --- | --- |
 | `GET /health` | The API and database are up |
-| `POST /login` | Phone and PIN for a token and the role, `owner` or `employee`. Five wrong PINs lock it for 15 minutes |
+| `POST /login` | Phone and PIN for a token and the role, `owner` or `employee`. Five wrong PINs lock it for 15 minutes, and each later five for twice as long, up to a day |
 | `PUT /me/pin` | Change your own PIN, with the old one. Signs out your other phones |
 | `PUT /me/push` | Where to send this sign-in's phone notifications, or null to stop |
 | `GET`, `POST /employees`, `PATCH /employees/:id` | Employees and their daily rate |
@@ -13,7 +13,7 @@ Fastify API for the mobile app. Node runs the TypeScript directly. Start it with
 | `GET`, `PUT /attendance` | Hours for everyone on one day |
 | `GET /salary` | Every employee's balance for a month |
 | `GET /employees/:id/month` | One employee's month: salary, days and payments |
-| `POST /payments`, `POST /payments/:id/void` | Give or cancel an advance, expense or salary |
+| `POST /payments`, `POST /payments/:id/void` | Give or cancel an advance or salary |
 | `GET /advance-requests`, `POST /advance-requests/:id/give`, `POST /advance-requests/:id/decline` | Advances employees asked for: give one, which records the payment, or refuse it |
 | `GET`, `POST /parties`, `GET`, `PATCH /parties/:id` | Customers and suppliers, their balance and entries |
 | `POST /entries`, `POST /entries/:id/void` | Record or cancel a sale, purchase or payment |

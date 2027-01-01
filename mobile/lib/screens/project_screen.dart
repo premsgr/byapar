@@ -72,10 +72,9 @@ class _ProjectScreenState extends State<ProjectScreen> with ScreenActions {
     final bills = project['bills'] as List;
     final billed = bills.any((b) => b['voided'] != true);
     final discount = project['discount'] as num;
-    // Null from a server that is older than the app.
-    final received = project['received'] as num?;
-    final due = project['due'] as num? ?? 0;
-    final payments = project['payments'] as List? ?? const [];
+    final received = project['received'] as num;
+    final due = project['due'] as num;
+    final payments = project['payments'] as List;
     final customer = {'id': project['partyId'], 'name': project['partyName']};
     String paymentLabel(Json e) => '${entryKinds[e['kind']]} ${rupees(e['amount'] as num)}';
     String costLabel(Json c) => '${costKinds[c['kind']]} ${rupees(c['amount'] as num)}';
@@ -117,16 +116,14 @@ class _ProjectScreenState extends State<ProjectScreen> with ScreenActions {
           AmountLine(tr('सामान', 'Material'), material),
           AmountLine(tr('भाडा / अरू', 'Transport / other'), other),
           AmountLine(tr('जम्मा खर्च', 'Total cost'), cost, bold: true),
-          if (received != null) ...[
-            const Divider(),
-            AmountLine(tr('ग्राहकले तिरेको', 'Received from customer'), received),
-            if (price > 0)
-              AmountLine(
-                due < 0 ? tr('बढी पाएको', 'Received too much') : tr('पाउन बाँकी', 'Remaining'),
-                due.abs(),
-                bold: true,
-              ),
-          ],
+          const Divider(),
+          AmountLine(tr('ग्राहकले तिरेको', 'Received from customer'), received),
+          if (price > 0)
+            AmountLine(
+              due < 0 ? tr('बढी पाएको', 'Received too much') : tr('पाउन बाँकी', 'Remaining'),
+              due.abs(),
+              bold: true,
+            ),
           if (sold > 0)
             AmountLine(tr('ग्राहकको हिसाबमा चढेको', 'Added to customer’s balance'), sold),
           if (sold > price && !billed)
@@ -153,25 +150,23 @@ class _ProjectScreenState extends State<ProjectScreen> with ScreenActions {
               ),
             ],
           ),
-          if (received != null) ...[
-            const SizedBox(height: 12),
-            Row(
-              spacing: 12,
-              children: [
+          const SizedBox(height: 12),
+          Row(
+            spacing: 12,
+            children: [
+              _button(
+                Icons.south_west,
+                entryKinds['received']!,
+                () => _openEntry(project, 'received', party: customer),
+              ),
+              if (due > 0)
                 _button(
-                  Icons.south_west,
-                  entryKinds['received']!,
-                  () => _openEntry(project, 'received', party: customer),
+                  Icons.discount,
+                  tr('छुट दिने', 'Give discount'),
+                  () => _openEntry(project, 'discount', party: customer),
                 ),
-                if (due > 0)
-                  _button(
-                    Icons.discount,
-                    tr('छुट दिने', 'Give discount'),
-                    () => _openEntry(project, 'discount', party: customer),
-                  ),
-              ],
-            ),
-          ],
+            ],
+          ),
           if (price > 0 && !billed) ...[
             const SizedBox(height: 12),
             OutlinedButton.icon(

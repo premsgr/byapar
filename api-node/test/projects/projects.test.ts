@@ -8,6 +8,7 @@ import {
   balance,
   call,
   enter,
+  item,
   makeBill,
   project,
   salary,
@@ -60,7 +61,7 @@ test('a project sale goes to its own customer, who then cannot change', async ()
   assert.equal(await balance(customer), 60000)
   assert.equal((await call('GET', `/parties/${customer}`)).body.entries[0].projectName, 'Hotel')
 
-  const change = { name: 'Hotel', partyId: other, items: [{ name: 'Bed', quantity: 1.5, price: 0.33 }] }
+  const change = { name: 'Hotel', partyId: other, note: '', items: [item('Bed', 1.5, 0.33)] }
   assert.equal((await call('PUT', `/projects/${id}`, change)).body.error, 'project_sold')
   assert.equal((await project(id)).price, 70000)
   await call('POST', `/entries/${sale.body.id}/void`)
@@ -85,7 +86,7 @@ test('a retried project or cost is stored once, and bad ones are rejected', asyn
   assert.equal((await call('POST', '/entries', entry)).status, 201)
   assert.equal((await call('POST', '/entries', { ...entry, projectId: undefined })).body.error, 'already_saved')
 
-  const body = { name: 'Home', partyId, items: [{ name: 'Bed', quantity: 1, price: 100 }] }
+  const body = { name: 'Home', partyId, note: '', items: [item('Bed', 1, 100)] }
   const twice = randomUUID()
   await Promise.all([1, 2].map(() => call('PUT', `/projects/${twice}`, body)))
   assert.equal((await project(twice)).price, 100)
@@ -94,27 +95,11 @@ test('a retried project or cost is stored once, and bad ones are rejected', asyn
   assert.equal((await addCost(randomUUID(), 'other', 5)).body.error, 'unknown_project')
   assert.equal((await addCost(id, 'gift', 5)).status, 400)
   assert.equal((await call('PUT', `/projects/${randomUUID()}`, { ...body, items: [] })).status, 400)
+  const { size: _, ...sizeless } = item('Bed', 1, 100)
+  assert.equal((await call('PUT', `/projects/${twice}`, { ...body, items: [sizeless] })).status, 400)
   assert.equal((await call('PUT', `/projects/${randomUUID()}`, { ...body, partyId: 999999 })).body.error, 'unknown_party')
   assert.equal((await call('GET', `/projects/${randomUUID()}`)).status, 404)
   assert.equal((await call('PATCH', `/projects/${randomUUID()}`, { done: true })).status, 404)
-})
-
-test('an older app does not erase the size and note of an item', async () => {
-  const partyId = await addParty()
-  const id = await addProject(partyId, {
-    items: [
-      { name: 'Table', quantity: 1, price: 5, size: '6 ft', note: 'Glass top' },
-      { name: 'Table', quantity: 1, price: 5, size: '4 ft', note: '' },
-    ],
-  })
-  const old = { name: 'Table', quantity: 2, price: 5 }
-  const { body } = await call('PUT', `/projects/${id}`, { name: 'Hotel', partyId, items: [old, old, { ...old, name: 'Bed' }] })
-  assert.deepEqual(
-    body.items.map((i: { size: string; note: string; quantity: number }) => [i.size, i.note, i.quantity]),
-    [['6 ft', 'Glass top', 2], ['4 ft', '', 2], ['', '', 2]],
-  )
-  const cleared = await call('PUT', `/projects/${id}`, { name: 'Hotel', partyId, items: [{ ...old, size: '', note: '' }] })
-  assert.deepEqual([cleared.body.items[0].size, cleared.body.items[0].note], ['', ''])
 })
 
 test('a project is paid in parts, from an advance before the work to a discount after the bill', async () => {
@@ -129,7 +114,7 @@ test('a project is paid in parts, from an advance before the work to a discount 
   assert.equal((await enter(other, 'received', 5, on)).body.error, 'wrong_customer')
   await enter(customer, 'received', 20000, on)
   await is(20000, 50000, 70000, -20000)
-  const change = { name: 'Hotel', partyId: other, items: [{ name: 'Bed', quantity: 1, price: 5 }] }
+  const change = { name: 'Hotel', partyId: other, note: '', items: [item('Bed', 1, 5)] }
   assert.equal((await call('PUT', `/projects/${id}`, change)).body.error, 'project_sold')
 
   await enter(customer, 'sale', 30000, { ...on, settled: 1000 })

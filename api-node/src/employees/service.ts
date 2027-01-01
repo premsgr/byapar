@@ -4,19 +4,21 @@ import * as sqls from './sqls.ts'
 
 export { listEmployees } from './sqls.ts'
 
-export type NewEmployee = { name: string; phone?: string; dailyRate: number; openingBalance?: number }
-export type EmployeeChanges = Partial<NewEmployee> & { active?: boolean; rateFrom?: string }
+type Details = { name: string; phone?: string; dailyRate: number; openingBalance?: number }
+/** The app makes requestId, so a retry is stored once. */
+export type NewEmployee = Details & { requestId: string }
+export type EmployeeChanges = Partial<Details> & { active?: boolean; rateFrom?: string }
 
 /** With a PIN they also get a login. Returns the employee, or an error code when nothing is saved. */
 export async function createEmployee(
   db: BusinessDb,
-  { name, phone = '', dailyRate, openingBalance = 0 }: NewEmployee,
+  { requestId, name, phone = '', dailyRate, openingBalance = 0 }: NewEmployee,
   pin?: string,
 ) {
   const pinHash = pin && (await hashPin(pin))
   try {
     return await transaction(db, async (tx) => {
-      const employee = await sqls.insertEmployee(tx, db.businessId, { name, phone, dailyRate, openingBalance })
+      const employee = await sqls.insertEmployee(tx, db.businessId, { requestId, name, phone, dailyRate, openingBalance })
       if (!pinHash) return employee
       await saveLogin(tx, db.businessId, employee.id, phone, pinHash)
       return { ...employee, loginPhone: phone }

@@ -8,14 +8,13 @@ export type Item = {
   name: string
   quantity: number
   price: number
-  // An app that does not know one of these yet leaves it out.
-  size?: string
+  size: string
   /** Special requirements. */
-  note?: string
+  note: string
   /** Null for something not in the list of products. */
-  productId?: number | null
+  productId: number | null
 }
-export type Project = { name: string; partyId: number; note?: string; items: Item[] }
+export type Project = { name: string; partyId: number; note: string; items: Item[] }
 export type Cost = {
   id: string
   kind: 'labour' | 'material' | 'other'
@@ -42,7 +41,7 @@ export async function getProject(db: BusinessDb, id: string) {
 }
 
 /** Creates the project or replaces its details and items. Returns an error code, or null when saved. */
-export function saveProject(db: BusinessDb, id: string, { name, partyId, note = '', items }: Project) {
+export function saveProject(db: BusinessDb, id: string, { name, partyId, note, items }: Project) {
   return transaction(db, async (tx) => {
     if (!(await sqls.partyExists(tx, partyId))) return 'unknown_party'
     const productIds = [...new Set(items.flatMap((i) => i.productId ?? []))]
@@ -55,16 +54,8 @@ export function saveProject(db: BusinessDb, id: string, { name, partyId, note = 
       if (await sqls.hasCustomerEntries(tx, id)) return 'project_sold'
     }
     await sqls.updateProject(tx, id, { name, partyId, note })
-    // What an older app leaves out must not erase what is there.
-    const saved = await sqls.listSavedItems(tx, id)
-    const full = items.map((item, n) => {
-      const name = item.name.trim()
-      const { size = '', note = '', productId = null } =
-        (saved[n]?.name === name ? saved[n] : saved.find((s) => s.name === name)) ?? {}
-      return { size, note, productId, ...item, name }
-    })
     await sqls.deleteItems(tx, id)
-    await sqls.insertItems(tx, id, full)
+    await sqls.insertItems(tx, id, items)
     return null
   })
 }

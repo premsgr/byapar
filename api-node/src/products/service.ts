@@ -9,7 +9,7 @@ export { listProducts } from './sqls.ts'
  * for furniture that already has a code, or else the next one.
  */
 export type ProductDetails = { name: string; size?: string; price?: number; codePrefix?: string; designNo?: number }
-export type NewProduct = ProductDetails & { requestId?: string }
+export type NewProduct = ProductDetails & { codePrefix: string; requestId: string }
 /** from is null for newly made or found pieces, to is null for missing ones. */
 export type Move = {
   id: string
@@ -38,7 +38,7 @@ export async function createProduct(db: BusinessDb, { requestId, ...details }: N
   const { name, size = '', price = 0, codePrefix, designNo } = details
   try {
     const id = await transaction(db, async (tx) => {
-      const code = codePrefix ? (designNo ? `${codePrefix}${designNo}` : await sqls.nextCode(tx, codePrefix)) : null
+      const code = designNo ? `${codePrefix}${designNo}` : await sqls.nextCode(tx, codePrefix)
       return sqls.insertProduct(tx, { name, size, price, code, requestId })
     })
     return getProduct(db, id)
@@ -58,9 +58,9 @@ export async function updateProduct(
     return await transaction(db, async (tx) => {
       const old = await sqls.lockProduct(tx, id)
       if (!old) return 'not_found'
-      let code = old.code as string | null
+      let code = old.code as string
       const wanted = designNo ? `${codePrefix}${designNo}` : codePrefix
-      if (codePrefix && (designNo ? code : code?.replace(/[0-9]+$/, '')) !== wanted) {
+      if (codePrefix && (designNo ? code : code.replace(/[0-9]+$/, '')) !== wanted) {
         // Printed bills have the old code.
         const billed = await sqls.isBilled(tx, id)
         if (billed) return 'code_used'

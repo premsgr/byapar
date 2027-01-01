@@ -134,7 +134,7 @@ export async function countProducts(tx: PoolClient, ids: number[]) {
 }
 
 /** Does nothing when the project is already there. */
-export async function insertProject(tx: PoolClient, id: string, { name, partyId, note }: Omit<Required<Project>, 'items'>) {
+export async function insertProject(tx: PoolClient, id: string, { name, partyId, note }: Omit<Project, 'items'>) {
   await tx.query(
     `insert into projects (id, party_id, name, note) values ($1, $2, $3, $4) on conflict (id) do nothing`,
     [id, partyId, name.trim(), note],
@@ -155,7 +155,7 @@ export async function hasCustomerEntries(tx: PoolClient, id: string) {
   return rowCount !== 0
 }
 
-export async function updateProject(tx: PoolClient, id: string, { name, partyId, note }: Omit<Required<Project>, 'items'>) {
+export async function updateProject(tx: PoolClient, id: string, { name, partyId, note }: Omit<Project, 'items'>) {
   await tx.query('update projects set party_id = $2, name = $3, note = $4 where id = $1', [
     id,
     partyId,
@@ -164,19 +164,11 @@ export async function updateProject(tx: PoolClient, id: string, { name, partyId,
   ])
 }
 
-export async function listSavedItems(tx: PoolClient, projectId: string) {
-  const { rows } = await tx.query(
-    `select name, size, note, product_id as "productId" from project_items where project_id = $1 order by position`,
-    [projectId],
-  )
-  return rows
-}
-
 export async function deleteItems(tx: PoolClient, projectId: string) {
   await tx.query('delete from project_items where project_id = $1', [projectId])
 }
 
-export async function insertItems(tx: PoolClient, projectId: string, items: Required<Item>[]) {
+export async function insertItems(tx: PoolClient, projectId: string, items: Item[]) {
   await tx.query(
     `insert into project_items (project_id, position, name, quantity, price, product_id, size, note)
      select $1, x.position, x.name, x.quantity, x.price, x.product_id, x.size, x.note
@@ -184,7 +176,7 @@ export async function insertItems(tx: PoolClient, projectId: string, items: Requ
        with ordinality as x(name, quantity, price, product_id, size, note, position)`,
     [
       projectId,
-      items.map((i) => i.name),
+      items.map((i) => i.name.trim()),
       items.map((i) => i.quantity),
       items.map((i) => i.price),
       items.map((i) => i.productId),

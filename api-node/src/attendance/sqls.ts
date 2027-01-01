@@ -37,10 +37,9 @@ export async function hasUnknownProject(db: BusinessDb, projectIds: Entry['proje
 export async function saveDay(tx: PoolClient, date: string, entries: Entry[]) {
   const { rowCount } = await tx.query(
     `insert into attendance (employee_id, work_date, hours, daily_rate, project_id)
-     select e.id, $1, x.hours, e.daily_rate, case when x.keep_project then a.project_id else x.project_id end
-     from unnest($2::int[], $3::numeric[], $4::uuid[], $5::boolean[]) as x(id, hours, project_id, keep_project)
+     select e.id, $1, x.hours, e.daily_rate, x.project_id
+     from unnest($2::int[], $3::numeric[], $4::uuid[]) as x(id, hours, project_id)
      join employees e on e.id = x.id
-     left join attendance a on a.employee_id = e.id and a.work_date = $1
      order by e.id
      on conflict (employee_id, work_date) do update
        set hours = excluded.hours, project_id = excluded.project_id`,
@@ -49,7 +48,6 @@ export async function saveDay(tx: PoolClient, date: string, entries: Entry[]) {
       entries.map((e) => e.employeeId),
       entries.map((e) => e.hours),
       entries.map((e) => e.projectId),
-      entries.map((e) => e.projectId === undefined),
     ],
   )
   return rowCount

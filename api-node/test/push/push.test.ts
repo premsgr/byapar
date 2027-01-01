@@ -40,11 +40,11 @@ test('phones are notified of requests and answers, until the sign-in on them end
   }
   const decline = (requestId: string) => call('POST', `/advance-requests/${requestId}/decline`)
 
-  assert.equal((await app.inject({ method: 'PUT', url: '/me/push', payload: { id: 'ram-phone-1' } })).statusCode, 401)
-  assert.equal(await as(ram, 'PUT', '/me/push', { id: 'no spaces allowed' }), 400)
-  assert.equal(await as(ram, 'PUT', '/me/push', { id: 'ram-phone-1' }), 200)
-  assert.equal(await as(boss, 'PUT', '/me/push', { id: 'owner-phone' }), 200)
-  assert.equal(await as(token, 'PUT', '/me/push', { id: 'gone-phone-1' }), 200)
+  assert.equal((await app.inject({ method: 'PUT', url: '/me/push', payload: { id: 'ram-phone-1', english: false } })).statusCode, 401)
+  assert.equal(await as(ram, 'PUT', '/me/push', { id: 'no spaces allowed', english: false }), 400)
+  assert.equal(await as(ram, 'PUT', '/me/push', { id: 'ram-phone-1', english: false }), 200)
+  assert.equal(await as(boss, 'PUT', '/me/push', { id: 'owner-phone', english: false }), 200)
+  assert.equal(await as(token, 'PUT', '/me/push', { id: 'gone-phone-1', english: false }), 200)
 
   let request = await ask()
   assert.deepEqual(await news(), ['gone-phone-1 पेस्कीको माग', 'owner-phone पेस्कीको माग'])
@@ -53,7 +53,7 @@ test('phones are notified of requests and answers, until the sign-in on them end
 
   // Salary is told to that employee only, with the month to open. Other payments and refused ones are not.
   await work(id, '2026-10-01', 8)
-  await pay(id, 'expense', 50, nepalToday)
+  await pay(id, 'advance', 50, nepalToday)
   assert.equal((await pay(id, 'salary', 5000, nepalToday, { month })).body.error, 'more_than_due')
   assert.deepEqual(await news(), [])
   assert.equal((await pay(id, 'salary', 1000, nepalToday, { month })).status, 201)
@@ -70,15 +70,15 @@ test('phones are notified of requests and answers, until the sign-in on them end
   google.down = false
 
   // The owner signs in on that phone: it no longer gets the employee's.
-  assert.equal(await as(boss, 'PUT', '/me/push', { id: 'ram-phone-1' }), 200)
+  assert.equal(await as(boss, 'PUT', '/me/push', { id: 'ram-phone-1', english: false }), 200)
   request = await ask()
   assert.deepEqual(await news(), ['ram-phone-1 पेस्कीको माग'])
   await decline(request)
   assert.deepEqual(await news(), [])
 
   // Signing out, or a new login from the owner, stops them.
-  await as(boss, 'PUT', '/me/push', { id: null })
-  await as(ram, 'PUT', '/me/push', { id: 'ram-phone-1' })
+  await as(boss, 'PUT', '/me/push', { id: null, english: false })
+  await as(ram, 'PUT', '/me/push', { id: 'ram-phone-1', english: false })
   request = await ask()
   assert.deepEqual(await news(), [])
   await setLogin()

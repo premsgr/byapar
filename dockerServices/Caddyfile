@@ -1,0 +1,6 @@
+{$DOMAIN} {
+	# The admin's sign-in opens every owner's login, so it is never on the internet: see docs/deployment.md.
+	@admin path /admin /admin/*
+	respond @admin 404
+	reverse_proxy api:3000
+}

@@ -47,10 +47,10 @@ export const login = async (pin: string) =>
   (await app.inject({ method: 'POST', url: '/login', payload: { phone: owner.phone, pin } })).statusCode
 
 export async function addEmployee(dailyRate = 1200, openingBalance = 0) {
-  return (await call('POST', '/employees', { name: 'Ram', dailyRate, openingBalance })).body.id as number
+  return (await call('POST', '/employees', { requestId: randomUUID(), name: 'Ram', dailyRate, openingBalance })).body.id as number
 }
 export const work = (employeeId: number, date: string, hours: number) =>
-  call('PUT', '/attendance', { date, entries: [{ employeeId, hours }] })
+  call('PUT', '/attendance', { date, entries: [{ employeeId, hours, projectId: null }] })
 export const pay = (employeeId: number, kind: string, amount: number, paidOn: string, extra = {}) =>
   call('POST', '/payments', { id: randomUUID(), employeeId, kind, amount, paidOn, ...extra })
 
@@ -65,19 +65,20 @@ export const enter = (partyId: number, kind: string, amount: number, extra = {})
   call('POST', '/entries', { id: randomUUID(), partyId, kind, amount, date: '2026-10-05', ...extra })
 export const balance = async (partyId: number) => (await call('GET', `/parties/${partyId}`)).body.balance
 
+export const item = (name: string, quantity: number, price: number, extra = {}) =>
+  ({ name, quantity, price, size: '', note: '', productId: null, ...extra })
 export async function addProject(partyId: number, extra = {}) {
   const id = randomUUID()
-  const items = [
-    { name: 'Chair', quantity: 12, price: 4500 },
-    { name: 'Table', quantity: 1, price: 16000 },
-  ]
-  const res = await call('PUT', `/projects/${id}`, { name: 'Hotel', partyId, items, ...extra })
+  const items = [item('Chair', 12, 4500), item('Table', 1, 16000)]
+  const res = await call('PUT', `/projects/${id}`, { name: 'Hotel', partyId, note: '', items, ...extra })
   assert.equal(res.status, 200)
   return id
 }
 export const project = async (id: string) => (await call('GET', `/projects/${id}`)).body
 
-export const addProduct = async (name: string = randomUUID()) => (await call('POST', '/products', { name })).body.id as number
+export const newProduct = (codePrefix: string, extra = {}) =>
+  call('POST', '/products', { requestId: randomUUID(), name: randomUUID(), codePrefix, ...extra })
+export const addProduct = async (name: string = randomUUID()) => (await newProduct('CHW', { name })).body.id as number
 export const move = (productId: number, from: string | null, to: string | null, quantity: number, extra = {}) =>
   call('POST', `/products/${productId}/moves`, { id: randomUUID(), from, to, quantity, date: '2026-10-05', ...extra })
 export const counts = async (id: number) => {
@@ -85,7 +86,7 @@ export const counts = async (id: number) => {
   return [parts, joined, painted]
 }
 
-export const seller = { name: 'Byapar', address: 'Butwal', phone: '', pan: '123456789', vatRegistered: false }
+export const seller = { name: 'Byapar', address: 'Butwal', phone: '', pan: '123456789', vatRegistered: false, billHides: [] as string[] }
 export const nepalToday = new Date(Date.now() + 5.75 * 3600_000).toISOString().slice(0, 10)
 export const bsYear = Number(nepalToday.slice(0, 4)) + 57
 export const makeBill = (projectId: string, extra = {}) =>

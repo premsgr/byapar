@@ -61,7 +61,7 @@ The server decides what each login gets.
 - Pay for a day = hours × daily rate ÷ 8. Overtime has the same rate.
 - Each day keeps the rate it was saved with, so a raise does not change old days.
 - Salary = last balance + earned − advances. Anything left, or taken in excess, moves to the next month.
-- Money an employee takes for expenses is an advance too. Older apps record it as `expense`, which is deducted the same way.
+- Money an employee takes for expenses is an advance too.
 - The owner's phone is notified of a new request, and the employee's of the answer and when their salary is paid, once [Firebase is set up](docs/deployment.md#phone-notifications). Notifications never contain a name or an amount.
 - An advance can also be given on the attendance page. It is a new advance on that day, added to any already given. The day and its advances are saved together or not at all.
 - If nobody's attendance is saved by 6 pm Nepal time, the owner's home page shows it and their phone is notified. This also happens on holidays, which the app doesn't know.

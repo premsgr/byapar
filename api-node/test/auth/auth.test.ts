@@ -7,6 +7,20 @@ test('sign-in is required and locks after five wrong PINs', async () => {
   for (let i = 0; i < 5; i++) assert.equal(await login('000000'), 401)
   assert.equal(await login('123456'), 401)
   await db.query(`update public.users set locked_until = now() - interval '1 second'`)
+  // The next lock lasts twice as long, up to a day, until the right PIN starts it over.
+  const lockedFor = async () => {
+    for (let i = 0; i < 5; i++) assert.equal(await login('000000'), 401)
+    const { rows } = await db.query(
+      'select round(extract(epoch from locked_until - now()) / 60)::int as minutes from public.users where phone = $1', [owner.phone],
+    )
+    await db.query(`update public.users set locked_until = now() - interval '1 second'`)
+    return rows[0].minutes
+  }
+  assert.deepEqual([await lockedFor(), await lockedFor()], [30, 60])
+  await db.query('update public.users set failed_attempts = 5000 where phone = $1', [owner.phone])
+  assert.equal(await lockedFor(), 1440)
+  assert.equal(await login('123456'), 200)
+  assert.equal(await lockedFor(), 15)
   assert.equal(await login('123456'), 200)
 })
 

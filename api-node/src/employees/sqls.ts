@@ -11,15 +11,19 @@ export async function listEmployees(db: BusinessDb) {
   return (await db.query(`select ${employeeColumns(db.businessId)} from employees order by active desc, name, id`)).rows
 }
 
+/** For a retry it changes the one already there. He may have corrected something, so what he sent last counts. */
 export async function insertEmployee(
   tx: PoolClient,
   businessId: number,
-  { name, phone, dailyRate, openingBalance }: Required<NewEmployee>,
+  { requestId, name, phone, dailyRate, openingBalance }: Required<NewEmployee>,
 ) {
   const { rows } = await tx.query(
-    `insert into employees (name, phone, daily_rate, opening_balance)
-     values ($1, $2, $3, $4) returning ${employeeColumns(businessId)}`,
-    [name.trim(), phone, dailyRate, openingBalance],
+    `insert into employees (name, phone, daily_rate, opening_balance, request_id)
+     values ($1, $2, $3, $4, $5)
+     on conflict (request_id) do update set name = excluded.name, phone = excluded.phone,
+       daily_rate = excluded.daily_rate, opening_balance = excluded.opening_balance
+     returning ${employeeColumns(businessId)}`,
+    [name.trim(), phone, dailyRate, openingBalance, requestId],
   )
   return rows[0]
 }

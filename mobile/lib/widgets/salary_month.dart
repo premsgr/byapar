@@ -6,7 +6,6 @@ import '../utils/language.dart';
 
 Map<String, String> get paymentKinds => {
   'advance': tr('पेस्की', 'Advance'),
-  'expense': tr('पेस्की', 'Advance'), // Older apps still record it. It is the same thing.
   'salary': tr('तलब दिएको', 'Salary paid'),
 };
 
@@ -87,7 +86,7 @@ class SalaryMonth extends StatelessWidget {
             ),
           ),
         for (final MapEntry(:key, :value) in {
-          tr('पेस्की', 'Advance'): (salary['advance'] as num) + (salary['expense'] as num),
+          tr('पेस्की', 'Advance'): salary['advance'] as num,
           isMine ? tr('तलब पाएको', 'Salary received') : tr('तलब दिएको', 'Salary paid'):
               salary['paid'] as num,
         }.entries)
