@@ -108,3 +108,24 @@ test('designs share a name, and keep the code and size they already had', async 
   assert.equal((await patch({ designNo: 61 })).status, 400)
   assert.equal((await add({ designNo: 0 })).status, 400)
 })
+
+test('a product names the colour in its code, and the projects it is in', async () => {
+  await call('POST', '/product-options', { type: 'colour', name: 'Gold', letters: 'G' })
+  const add = async (codePrefix: string, designNo: number) => (await newProduct(codePrefix, { designNo })).body
+  const table = await add('CT22G', 907)
+  assert.equal(table.colour, 'Gold')
+  assert.deepEqual(table.projects, [])
+  assert.equal((await add('SOG', 908)).colour, 'Gold') // no size, but SO is a kind
+  assert.equal((await add('SO3BR', 909)).colour, 'खैरो (Brown)') // not B
+  assert.equal((await add('CT42GM', 910)).colour, null)
+  assert.equal((await add('ENG', 911)).colour, null) // EN is not a kind
+
+  const partyId = await addParty()
+  const line = { name: 'Table', quantity: 2, price: 21390.5, size: '2x2', note: '2079-02-14', productId: table.id }
+  const project = { name: 'Hotel', partyId, note: '', items: [line] }
+  assert.equal((await call('PUT', `/projects/${randomUUID()}`, project)).status, 200)
+  const [use, ...more] = (await call('GET', `/products/${table.id}`)).body.projects
+  const { partyName, ...rest } = use
+  assert.deepEqual([rest, more], [{ projectName: 'Hotel', quantity: 2, price: 21390.5, size: '2x2', note: '2079-02-14' }, []])
+  assert.equal(typeof partyName, 'string')
+})

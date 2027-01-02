@@ -737,7 +737,7 @@ void main() {
         return http.Response('{"id":"x"}', 201);
       }
       return http.Response(
-        '{"id":1,"name":"Chair","code":"CHW1","price":0,"parts":10,"joined":4,"painted":0,"moves":[]}',
+        '{"id":1,"name":"Chair","code":"CHW1","price":0,"parts":10,"joined":4,"painted":0,"projects":[],"moves":[]}',
         200,
       );
     });
@@ -778,7 +778,8 @@ void main() {
     tester,
   ) async {
     String product(int id, String name, String code, int painted, int delivered) =>
-        '{"id":$id,"name":"$name","code":"$code","size":"","price":0,"photo":null,'
+        '{"id":$id,"name":"$name","code":"$code","size":"","price":0,"photo":null,"colour":"Gold",'
+        '"projects":[{"projectName":"Hotel","partyName":"Hari","quantity":3,"size":"2x2","price":500,"note":"2078-03-01"}],'
         '"parts":0,"joined":0,"painted":$painted,"delivered":$delivered,"moves":[]}';
     final client = MockClient(
       (request) async => http.Response(switch (request.url.path) {
@@ -803,11 +804,14 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('१ / २'), findsOneWidget);
     expect(find.textContaining('रङ लगाएको, तयार २'), findsOneWidget);
+    expect(find.textContaining('रङ Gold'), findsOneWidget);
+    expect(find.textContaining('प्रोजेक्टमा ३ वटा'), findsOneWidget);
+    expect(find.text('Hari, Hotel\n३ वटा, साइज 2x2, एउटाको रु ५००\n2078-03-01'), findsOneWidget);
 
     await tester.fling(find.byType(PageView), const Offset(-400, 0), 1000);
     await tester.pumpAndSettle();
     expect(find.text('२ / २'), findsOneWidget);
-    expect(find.textContaining('SOB1\nअहिले छैन\nग्राहकलाई पठाएको ७'), findsOneWidget);
+    expect(find.textContaining('SOB1, रङ Gold\nअहिले छैन\nग्राहकलाई पठाएको ७'), findsOneWidget);
 
     await tester.tap(find.text('स्टक र पहिलेको लेखाइ'));
     await tester.pumpAndSettle();
@@ -2034,6 +2038,7 @@ void main() {
               'parts': 1234,
               'joined': 1234,
               'painted': 1234,
+              'projects': <Json>[],
               'delivered': 1234,
             },
           ],

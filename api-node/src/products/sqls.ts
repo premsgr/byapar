@@ -8,8 +8,25 @@ const countSql = (stage: string) => `(
     - coalesce(sum(quantity) filter (where from_stage = '${stage}'), 0)
   )::int as ${stage}`
 export const photoSql = photoNameSql('p')
+// The colour is the letters after the size. A code without a size needs a known kind, to tell where the colour starts.
+const colourSql = `(
+    select c.name from product_options c where c.type = 'colour' and (
+      p.code ~ ('^[A-Z]{2,3}[0-9]+' || c.letters || '[0-9]+$')
+      or exists (
+        select 1 from product_options k where k.type = 'kind' and p.code ~ ('^' || k.letters || c.letters || '[0-9]+$')
+      )
+    ) order by c.id limit 1
+  )`
+const projectsSql = `(
+    select coalesce(json_agg(json_build_object(
+      'projectName', j.name, 'partyName', c.name, 'quantity', i.quantity, 'size', i.size, 'price', i.price, 'note', i.note
+    ) order by j.created_at desc, i.position desc), '[]')
+    from project_items i join projects j on j.id = i.project_id join parties c on c.id = j.party_id
+    where i.product_id = p.id
+  )`
 const productSql = `
-  select p.id, p.name, p.code, p.size, p.price::float8 as price, ${photoSql} as photo, m.*
+  select p.id, p.name, p.code, p.size, p.price::float8 as price, ${photoSql} as photo,
+    ${colourSql} as colour, ${projectsSql} as projects, m.*
   from products p cross join lateral (
     select ${['parts', 'joined', 'painted', 'delivered'].map(countSql).join(', ')}
     from product_moves where product_id = p.id and voided_at is null

@@ -102,6 +102,7 @@ The server decides what each login gets.
 - Stock and money are separate: a delivery does not record a sale, and a purchase does not add stock. Only a bill without a project does both.
 - The owner keeps the lists of kinds and colours, each with its letters for the code. The app suggests the letters and the owner can change them. New letters are used only for new codes.
 - A product has a code: kind, size, colour, then a design number for that combination. `SO3W24` is design 24 of a 3-seat wood-coloured sofa. The owner can type the number of furniture that already has a code. Otherwise the server gives the next one. No code is used twice. Once a product is on a bill, its code cannot change.
+- The stock pages name the colour in the code and list the projects a product is in, with the quantity, size and price there.
 - Many products can have the same name, such as Sofa: the code and the photo tell them apart. The size, such as 7x4, is kept as typed, apart from the digits in the code.
 - Every product should have a photo. The app asks before saving one without.
 - A product's price is only what a new bill starts with. It can be changed on the bill.

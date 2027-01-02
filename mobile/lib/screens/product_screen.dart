@@ -113,6 +113,7 @@ class _ProductScreenState extends State<ProductScreen> with ScreenActions {
 
   Widget _content(Json product) {
     final moves = product['moves'] as List;
+    final projects = product['projects'] as List;
     return BackdropScaffold(
       appBar: AppBar(
         title: Text(product['name'] as String),
@@ -163,6 +164,17 @@ class _ProductScreenState extends State<ProductScreen> with ScreenActions {
           ),
           const SizedBox(height: 16),
           for (final stage in stockStages) _stage(product, stage),
+          if (projects.isNotEmpty) ...[
+            const SizedBox(height: 16),
+            Text(tr('प्रोजेक्टमा', 'In projects'), style: Theme.of(context).textTheme.titleLarge),
+          ],
+          for (final use in projects)
+            Card(
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Text(projectUse(use as Json), style: Theme.of(context).textTheme.bodyLarge),
+              ),
+            ),
           if (moves.isNotEmpty) ...[
             const SizedBox(height: 16),
             Text(tr('पहिलेको लेखाइ', 'History'), style: Theme.of(context).textTheme.titleLarge),

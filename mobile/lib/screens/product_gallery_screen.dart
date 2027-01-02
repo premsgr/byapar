@@ -11,17 +11,20 @@ import '../widgets/save_bar.dart';
 import 'product_move_screen.dart';
 import 'product_screen.dart';
 
-/// The code and price, how many are at each stage, and how many were delivered before.
+/// The code and price, how many are at each stage, were delivered before, and are in projects.
 String productSummary(Json product) {
   String count(String stage) => '${stages[stage]} ${number(product[stage] as num)}';
   final inStock = [
     for (final stage in stockStages)
       if (product[stage] != 0) count(stage),
   ];
+  final inProjects = (product['projects'] as List).fold<num>(0, (sum, use) => sum + use['quantity']);
   return [
     codeAndPrice(product),
     if (inStock.isEmpty) tr('अहिले छैन', 'None now') else ...inStock,
     if (product['delivered'] != 0) count('delivered'),
+    if (inProjects != 0)
+      tr('प्रोजेक्टमा ${number(inProjects)} वटा', '${number(inProjects)} pcs in projects'),
   ].join('\n');
 }
 
@@ -132,6 +135,14 @@ class _ProductGalleryScreenState extends State<ProductGalleryScreen> {
                       productSummary(product),
                       style: theme.textTheme.titleMedium?.copyWith(color: onPanel),
                     ),
+                    for (final use in product['projects'] as List)
+                      Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text(
+                          projectUse(use as Json),
+                          style: theme.textTheme.bodyLarge?.copyWith(color: onPanel),
+                        ),
+                      ),
                   ],
                 ),
               ),
