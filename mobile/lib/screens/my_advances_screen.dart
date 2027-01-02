@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
+import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/advance_tile.dart';
 import '../widgets/backdrop_scaffold.dart';
@@ -55,6 +56,7 @@ class _MyAdvancesScreenState extends State<MyAdvancesScreen> with ScreenActions 
                       api: widget.api,
                       actions: [
                         OutlinedButton(
+                          style: dangerOutlined,
                           onPressed: busy
                               ? null
                               : () => run(
@@ -64,6 +66,7 @@ class _MyAdvancesScreenState extends State<MyAdvancesScreen> with ScreenActions 
                                   ),
                                   tr('हो, फिर्ता', 'Yes, take it back'),
                                   () => widget.api.post('/me/advances/${r['id']}/withdraw'),
+                                  danger: true,
                                 ),
                           child: Text(tr('माग फिर्ता लिने', 'Take back request')),
                         ),

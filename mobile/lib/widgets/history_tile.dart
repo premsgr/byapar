@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
+import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../utils/language.dart';
 
@@ -34,7 +35,11 @@ class HistoryTile extends StatelessWidget {
         ),
         trailing: voided
             ? null
-            : TextButton(onPressed: onCancel, child: Text(tr('रद्द गर्ने', 'Cancel it'))),
+            : TextButton(
+                style: dangerText,
+                onPressed: onCancel,
+                child: Text(tr('रद्द गर्ने', 'Cancel it')),
+              ),
       ),
     );
   }

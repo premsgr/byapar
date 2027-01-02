@@ -89,7 +89,8 @@ class _EmployeeMonthScreenState extends State<EmployeeMonthScreen> {
       '${paymentKinds[payment['kind']]} ${rupees(payment['amount'] as num)} रद्द गर्ने?',
       'Cancel ${paymentKinds[payment['kind']]} ${rupees(payment['amount'] as num)}?',
     );
-    if (!await confirm(context, question, yes: tr('हो, रद्द', 'Yes, cancel it')) || !mounted) {
+    if (!await confirm(context, question, yes: tr('हो, रद्द', 'Yes, cancel it'), danger: true) ||
+        !mounted) {
       return;
     }
     await _run(() => widget.api.post('/payments/${payment['id']}/void'));

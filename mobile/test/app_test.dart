@@ -29,10 +29,12 @@ import 'package:byapar/screens/project_screen.dart';
 import 'package:byapar/screens/projects_screen.dart';
 import 'package:byapar/screens/stock_item_form_screen.dart';
 import 'package:byapar/screens/stock_screen.dart';
+import 'package:byapar/widgets/cached_photo.dart';
 import 'package:byapar/widgets/call_button.dart';
 import 'package:byapar/theme/app_theme.dart';
 import 'package:byapar/widgets/product_photo.dart';
 import 'package:byapar/widgets/support_card.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -697,8 +699,17 @@ void main() {
       ['received', 7, 'p1', 15000],
     );
 
+    // Cancelling is red, both where it starts and where it is confirmed.
+    Color? colourOf(String label) =>
+        tester.renderObject<RenderParagraph>(find.text(label).last).text.style?.color;
+    expect(colourOf('रद्द गर्ने'), appTheme.colorScheme.error);
     await tester.tap(find.text('रद्द गर्ने').last);
     await tester.pumpAndSettle();
+    final yes = find.ancestor(of: find.text('हो, रद्द'), matching: find.byType(FilledButton));
+    expect(
+      tester.widget<FilledButton>(yes).style?.backgroundColor?.resolve({}),
+      appTheme.colorScheme.error,
+    );
     await tap('हो, रद्द');
     expect(sent.containsKey('/entries/e1/void'), isTrue);
   });
@@ -772,6 +783,65 @@ void main() {
     await tester.tap(find.text('हो, ठीक छ'));
     await tester.pumpAndSettle();
     expect([sent[1]['from'], sent[1]['to'], sent[1]['quantity']], ['parts', null, 2]);
+  });
+
+  testWidgets('the photo of a product stays in the top half while its details scroll', (
+    tester,
+  ) async {
+    tester.view.physicalSize = const Size(320, 640);
+    tester.view.devicePixelRatio = 1;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.view.reset);
+    addTearDown(tester.platformDispatcher.clearAllTestValues);
+    final png = base64Decode(
+      'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==',
+    );
+    const product = {
+      'id': 9,
+      'name': 'Royal Sofa with carved arms',
+      'code': 'SO3W24',
+      'size': '7x4',
+      'price': 1234567,
+      'photo': 'half',
+      'parts': 10,
+      'joined': 4,
+      'painted': 2,
+      'delivered': 1,
+      'projects': <Json>[
+        {
+          'projectName': 'Hotel',
+          'partyName': 'Hari',
+          'quantity': 3,
+          'size': '',
+          'price': 500,
+          'note': '',
+        },
+      ],
+      'moves': <Json>[],
+    };
+    final api = Api(
+      client: MockClient(
+        (request) async => request.url.path.endsWith('/photo')
+            ? http.Response.bytes(png, 200)
+            : http.Response(jsonEncode(product), 200),
+      ),
+    );
+    for (final screen in [
+      ProductScreen(api: api, productId: 9, name: 'Sofa'),
+      ProductGalleryScreen(api: api, products: const [product], index: 0),
+    ]) {
+      await tester.pumpWidget(MaterialApp(key: UniqueKey(), theme: appTheme, home: screen));
+      await tester.pumpAndSettle();
+      final before = tester.getRect(find.byType(CachedPhoto));
+      expect(before.height, inInclusiveRange(150, 320), reason: '$screen');
+      await tester.scrollUntilVisible(
+        find.textContaining('Hari, Hotel'),
+        100,
+        scrollable: find.descendant(of: find.byType(ListView), matching: find.byType(Scrollable)),
+      );
+      expect(tester.getRect(find.byType(CachedPhoto)), before);
+      expect(tester.takeException(), null, reason: '$screen');
+    }
   });
 
   testWidgets('furniture is searched, and its photos swiped with the stock on them', (

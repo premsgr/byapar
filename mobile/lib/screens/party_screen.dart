@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
+import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/backdrop_scaffold.dart';
 import '../widgets/call_button.dart';
@@ -71,7 +72,8 @@ class _PartyScreenState extends State<PartyScreen> {
       '${widget.name}\n${entryKinds[entry['kind']]} ${rupees(entry['amount'] as num)} रद्द गर्ने?',
       '${widget.name}\nCancel ${entryKinds[entry['kind']]} ${rupees(entry['amount'] as num)}?',
     );
-    if (!await confirm(context, question, yes: tr('हो, रद्द', 'Yes, cancel it')) || !mounted) {
+    if (!await confirm(context, question, yes: tr('हो, रद्द', 'Yes, cancel it'), danger: true) ||
+        !mounted) {
       return;
     }
     await _run(() => widget.api.post('/entries/${entry['id']}/void'));
@@ -227,6 +229,7 @@ class _PartyScreenState extends State<PartyScreen> {
                 ),
               if (!voided)
                 TextButton(
+                  style: dangerText,
                   onPressed: _busy ? null : () => _cancel(entry),
                   child: Text(tr('रद्द गर्ने', 'Cancel it')),
                 ),

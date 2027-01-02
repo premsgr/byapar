@@ -6,6 +6,7 @@ import '../utils/language.dart';
 import '../widgets/arrow_picker.dart';
 import '../widgets/backdrop_scaffold.dart';
 import '../widgets/call_button.dart';
+import '../widgets/delete_button.dart';
 import '../widgets/loader.dart';
 import '../widgets/save_bar.dart';
 import '../widgets/screen_actions.dart';
@@ -190,15 +191,16 @@ class _DuesScreenState extends State<DuesScreen> with ScreenActions {
                   onPressed: busy ? null : () => _changeDate(reminder),
                   child: Text(tr('मिति फेर्ने', 'Change date')),
                 ),
-                TextButton(
+                DeleteButton(
+                  tooltip: tr('यो मिति हटाउने', 'Remove this planned date'),
                   onPressed: busy
                       ? null
                       : () => run(
                           '${_title(reminder)}\n${tr('यो मिति हटाउने?', 'Remove this planned date?')}',
                           tr('हो, हटाउने', 'Yes, remove'),
                           () => widget.api.post('/reminders/${reminder['id']}/close'),
+                          danger: true,
                         ),
-                  child: Text(tr('हटाउने', 'Remove')),
                 ),
               ],
             ),

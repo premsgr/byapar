@@ -10,6 +10,7 @@ The user is one workshop owner, not used to apps, reading Nepali or English on a
 - **Never lose typed work.** Leaving a screen with unsaved changes asks first, with `UnsavedGuard`.
 - **Colours and component styles** go in `lib/theme/app_theme.dart`, not in screens: deep green, a light grey page, and white cards with thin borders. Take text styles from `Theme.of(context).textTheme`.
 - **Every screen** uses `BackdropScaffold`, not `Scaffold`, for the icons in the background.
+- **Red means cancel, remove or decline.** Use `dangerText` or `dangerOutlined` for the button and `danger: true` for its question. Removing is a `DeleteButton`, a red bin; the others keep their words.
 - **People** are shown with `EmployeeAvatar`, wherever an employee is listed.
 - **Numbers, money and dates** go through `lib/utils/format.dart`, which follows the language. The calendar is always Nepali.
 - **Screens that load and act on data** use the `ScreenActions` mixin: `load`, `open`, `run`.

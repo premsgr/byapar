@@ -154,6 +154,7 @@ class _MaterialScreenState extends State<MaterialScreen> with ScreenActions {
                       tr('${label(m)}\nरद्द गर्ने?', '${label(m)}\nCancel this?'),
                       tr('हो, रद्द', 'Yes, cancel it'),
                       () => widget.api.post('/material-moves/${m['id']}/void'),
+                      danger: true,
                     ),
             ),
         ],

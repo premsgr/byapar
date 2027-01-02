@@ -40,6 +40,18 @@ TextTheme _text() {
 final _rounded = RoundedRectangleBorder(borderRadius: BorderRadius.circular(10));
 const _buttonText = TextStyle(fontSize: 17, fontWeight: FontWeight.w600);
 
+/// For buttons that cancel, remove or decline something.
+final dangerText = TextButton.styleFrom(foregroundColor: _colours.error);
+final dangerOutlined = OutlinedButton.styleFrom(foregroundColor: _colours.error);
+final dangerFilled = FilledButton.styleFrom(
+  backgroundColor: _colours.error,
+  foregroundColor: _colours.onError,
+);
+final dangerIcon = IconButton.styleFrom(
+  foregroundColor: _colours.error,
+  minimumSize: const Size.square(52),
+);
+
 final _inputs = InputDecorationTheme(
   filled: true,
   fillColor: Colors.white,

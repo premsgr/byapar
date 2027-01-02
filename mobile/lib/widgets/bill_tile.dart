@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:printing/printing.dart';
 
 import '../api/api_client.dart';
+import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import 'dialogs.dart';
 import '../utils/language.dart';
@@ -22,7 +23,13 @@ class BillTile extends StatefulWidget {
 
   /// The screen's own, from ScreenActions, so that it reloads after a cancel.
   final bool busy;
-  final Future<void> Function(String question, String yes, Future<dynamic> Function() action) run;
+  final Future<void> Function(
+    String question,
+    String yes,
+    Future<dynamic> Function() action, {
+    bool danger,
+  })
+  run;
 
   @override
   State<BillTile> createState() => _BillTileState();
@@ -114,6 +121,7 @@ class _BillTileState extends State<BillTile> {
               ),
               if (!voided)
                 TextButton(
+                  style: dangerText,
                   onPressed: busy
                       ? null
                       : () => widget.run(
@@ -123,6 +131,7 @@ class _BillTileState extends State<BillTile> {
                           ),
                           tr('हो, रद्द', 'Yes, cancel it'),
                           () => widget.api.post('/bills/${bill['id']}/void'),
+                          danger: true,
                         ),
                   child: Text(tr('रद्द गर्ने', 'Cancel it')),
                 ),

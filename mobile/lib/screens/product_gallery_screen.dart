@@ -4,8 +4,8 @@ import '../api/api_client.dart';
 import '../utils/format.dart';
 import '../utils/language.dart';
 import '../widgets/backdrop_scaffold.dart';
-import '../widgets/cached_photo.dart';
 import '../widgets/dialogs.dart';
+import '../widgets/product_details.dart';
 import '../widgets/product_tile.dart';
 import '../widgets/save_bar.dart';
 import 'product_move_screen.dart';
@@ -28,7 +28,7 @@ String productSummary(Json product) {
   ].join('\n');
 }
 
-/// Large photos of furniture with the details on them. He swipes to the next one.
+/// Large photos of furniture with the details below them. He swipes to the next one.
 class ProductGalleryScreen extends StatefulWidget {
   const ProductGalleryScreen({
     super.key,
@@ -97,59 +97,22 @@ class _ProductGalleryScreenState extends State<ProductGalleryScreen> {
   );
 
   Widget _page(Json product) {
-    final theme = Theme.of(context);
-    final colours = theme.colorScheme;
-    final onPanel = colours.onInverseSurface;
-    return LayoutBuilder(
-      builder: (context, space) => Stack(
-        fit: StackFit.expand,
-        children: [
-          CachedPhoto(
-            api: widget.api,
-            path: '/products/${product['id']}/photo',
-            name: product['photo'] as String?,
-            label: tr('${product['name']} को फोटो', 'Photo of ${product['name']}'),
-            size: null,
-            radius: 0,
-            fit: BoxFit.contain,
-            fallback: Center(
-              child: Text(tr('फोटो छैन', 'No photo'), style: theme.textTheme.titleLarge),
+    final text = Theme.of(context).textTheme;
+    return ProductDetails(
+      api: widget.api,
+      product: product,
+      details: [
+        Text(product['name'] as String, style: text.headlineSmall),
+        Text(productSummary(product), style: text.titleMedium),
+        const SizedBox(height: 12),
+        for (final use in product['projects'] as List)
+          Card(
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Text(projectUse(use as Json), style: text.bodyLarge),
             ),
           ),
-          Align(
-            alignment: Alignment.bottomCenter,
-            child: Container(
-              width: double.infinity,
-              constraints: BoxConstraints(maxHeight: space.maxHeight / 2),
-              color: colours.inverseSurface.withValues(alpha: 0.75),
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      product['name'] as String,
-                      style: theme.textTheme.headlineSmall?.copyWith(color: onPanel),
-                    ),
-                    Text(
-                      productSummary(product),
-                      style: theme.textTheme.titleMedium?.copyWith(color: onPanel),
-                    ),
-                    for (final use in product['projects'] as List)
-                      Padding(
-                        padding: const EdgeInsets.only(top: 12),
-                        child: Text(
-                          projectUse(use as Json),
-                          style: theme.textTheme.bodyLarge?.copyWith(color: onPanel),
-                        ),
-                      ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 }

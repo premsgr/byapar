@@ -6,6 +6,7 @@ import '../api/api_client.dart';
 import '../utils/format.dart';
 import '../widgets/arrow_picker.dart';
 import '../widgets/backdrop_scaffold.dart';
+import '../widgets/delete_button.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/photo_picker.dart';
 import '../widgets/save_bar.dart';
@@ -418,9 +419,9 @@ class _EntryFormScreenState extends State<EntryFormScreen> {
                 height: 200,
                 semanticLabel: tr('बिलको फोटो', 'Photo of the bill'),
               ),
-              TextButton(
+              DeleteButton(
+                tooltip: tr('फोटो हटाउने', 'Remove photo'),
                 onPressed: _busy ? null : () => setState(() => _photo = null),
-                child: Text(tr('फोटो हटाउने', 'Remove photo')),
               ),
             ],
           ],

@@ -22,8 +22,13 @@ mixin ScreenActions<T extends StatefulWidget> on State<T> {
   }
 
   /// Asks first, then runs [action], reports how it went and reloads.
-  Future<void> run(String question, String yes, Future<dynamic> Function() action) async {
-    if (!await confirm(context, question, yes: yes) || !mounted) return;
+  Future<void> run(
+    String question,
+    String yes,
+    Future<dynamic> Function() action, {
+    bool danger = false,
+  }) async {
+    if (!await confirm(context, question, yes: yes, danger: danger) || !mounted) return;
     setState(() => busy = true);
     try {
       await action();

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
+import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../utils/language.dart';
 
@@ -8,14 +9,24 @@ void showMessage(BuildContext context, Object message) => ScaffoldMessenger.of(c
   ..hideCurrentSnackBar()
   ..showSnackBar(SnackBar(content: Text('$message')));
 
-Future<bool> confirm(BuildContext context, String question, {required String yes}) async =>
+/// With [danger] the yes button is red: for cancelling, removing or declining.
+Future<bool> confirm(
+  BuildContext context,
+  String question, {
+  required String yes,
+  bool danger = false,
+}) async =>
     await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
         content: Text(question, style: Theme.of(context).textTheme.titleLarge),
         actions: [
           TextButton(onPressed: () => Navigator.pop(context, false), child: Text(tr('होइन', 'No'))),
-          FilledButton(onPressed: () => Navigator.pop(context, true), child: Text(yes)),
+          FilledButton(
+            style: danger ? dangerFilled : null,
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(yes),
+          ),
         ],
       ),
     ) ??

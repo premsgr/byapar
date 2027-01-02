@@ -2,6 +2,7 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
+import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../widgets/backdrop_scaffold.dart';
 import '../widgets/dialogs.dart';
@@ -87,7 +88,8 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
       '${widget.name}ले अब एप चलाउन पाउँदैन। लगइन हटाउने?',
       '${widget.name} will no longer be able to use the app. Remove the login?',
     );
-    if (!await confirm(context, question, yes: tr('हो, हटाउने', 'Yes, remove')) || !mounted) {
+    if (!await confirm(context, question, yes: tr('हो, हटाउने', 'Yes, remove'), danger: true) ||
+        !mounted) {
       return;
     }
     await _run(
@@ -142,9 +144,11 @@ class _EmployeeLoginScreenState extends State<EmployeeLoginScreen> {
           ),
           if (widget.loginPhone != null) ...[
             const SizedBox(height: 20),
-            TextButton(
+            TextButton.icon(
+              style: dangerText,
               onPressed: _busy ? null : _remove,
-              child: Text(tr('लगइन हटाउने', 'Remove login')),
+              icon: const Icon(Icons.delete_outline),
+              label: Text(tr('लगइन हटाउने', 'Remove login')),
             ),
           ],
         ],

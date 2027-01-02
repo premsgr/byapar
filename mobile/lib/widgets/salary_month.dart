@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
+import '../theme/app_theme.dart';
 import '../utils/format.dart';
 import '../utils/language.dart';
 
@@ -122,6 +123,7 @@ class SalaryMonth extends StatelessWidget {
                 : isMine
                 ? null
                 : TextButton(
+                    style: dangerText,
                     onPressed: busy ? null : () => onCancel!(p as Json),
                     child: Text(tr('रद्द', 'Cancel it')),
                   ),

@@ -4,6 +4,7 @@ import '../api/api_client.dart';
 import '../utils/format.dart';
 import '../widgets/amount_line.dart';
 import '../widgets/backdrop_scaffold.dart';
+import '../widgets/delete_button.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/loader.dart';
 import '../widgets/product_photo.dart';
@@ -146,6 +147,7 @@ class _BillFormScreenState extends State<BillFormScreen> with ScreenActions {
             context,
             tr('$name हटाउने?', 'Remove $name?'),
             yes: tr('हो, हटाउने', 'Yes, remove'),
+            danger: true,
           ) ||
           !mounted) {
         return;
@@ -595,9 +597,9 @@ class _BillFormScreenState extends State<BillFormScreen> with ScreenActions {
               crossAxisAlignment: WrapCrossAlignment.center,
               children: [
                 Text(rupees(line.amount), style: text.titleLarge),
-                TextButton(
+                DeleteButton(
+                  tooltip: tr('यो सामान हटाउने', 'Remove this item'),
                   onPressed: busy ? null : () => _remove(line),
-                  child: Text(tr('हटाउने', 'Remove')),
                 ),
               ],
             ),

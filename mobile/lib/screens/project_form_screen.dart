@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../api/api_client.dart';
 import '../utils/format.dart';
 import '../widgets/backdrop_scaffold.dart';
+import '../widgets/delete_button.dart';
 import '../widgets/dialogs.dart';
 import '../widgets/product_photo.dart';
 import '../widgets/save_bar.dart';
@@ -130,6 +131,7 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
               'Remove ${name.isEmpty ? 'this item' : name}?',
             ),
             yes: tr('हो, हटाउने', 'Yes, remove'),
+            danger: true,
           ) ||
           !mounted) {
         return;
@@ -356,9 +358,9 @@ class _ProjectFormScreenState extends State<ProjectFormScreen> {
               children: [
                 Text(rupees(item.total), style: Theme.of(context).textTheme.titleLarge),
                 if (_items.length > 1)
-                  TextButton(
+                  DeleteButton(
+                    tooltip: tr('यो सामान हटाउने', 'Remove this item'),
                     onPressed: _busy ? null : () => _remove(item),
-                    child: Text(tr('हटाउने', 'Remove')),
                   ),
               ],
             ),

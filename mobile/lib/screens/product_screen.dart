@@ -8,7 +8,7 @@ import '../widgets/history_tile.dart';
 import '../widgets/loader.dart';
 import '../widgets/photo_picker.dart';
 import '../widgets/cached_photo.dart';
-import '../widgets/product_photo.dart';
+import '../widgets/product_details.dart';
 import '../widgets/product_tile.dart';
 import '../widgets/save_bar.dart';
 import '../widgets/screen_actions.dart';
@@ -125,42 +125,29 @@ class _ProductScreenState extends State<ProductScreen> with ScreenActions {
           ),
         ],
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Row(
-            spacing: 16,
-            children: [
-              InkWell(
-                onTap: product['photo'] == null
-                    ? null
-                    : () => open(
-                        PhotoScreen(
-                          api: widget.api,
-                          path: '/products/${widget.productId}/photo',
-                          title: product['name'] as String,
-                        ),
-                      ),
-                child: ProductPhoto(api: widget.api, product: product, size: 120),
+      body: ProductDetails(
+        api: widget.api,
+        product: product,
+        onPhotoTap: () => open(
+          PhotoScreen(
+            api: widget.api,
+            path: '/products/${widget.productId}/photo',
+            title: product['name'] as String,
+          ),
+        ),
+        details: [
+          Text(codeAndPrice(product), style: Theme.of(context).textTheme.titleLarge),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: busy ? null : _setPhoto,
+              icon: const Icon(Icons.photo_camera),
+              label: Text(
+                product['photo'] == null
+                    ? tr('फोटो थप्ने', 'Add photo')
+                    : tr('फोटो फेर्ने', 'Change photo'),
               ),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(codeAndPrice(product), style: Theme.of(context).textTheme.titleLarge),
-                    TextButton.icon(
-                      onPressed: busy ? null : _setPhoto,
-                      icon: const Icon(Icons.photo_camera),
-                      label: Text(
-                        product['photo'] == null
-                            ? tr('फोटो थप्ने', 'Add photo')
-                            : tr('फोटो फेर्ने', 'Change photo'),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
           const SizedBox(height: 16),
           for (final stage in stockStages) _stage(product, stage),
@@ -189,6 +176,7 @@ class _ProductScreenState extends State<ProductScreen> with ScreenActions {
                       tr('${_label(m)}\nरद्द गर्ने?', '${_label(m)}\nCancel this?'),
                       tr('हो, रद्द', 'Yes, cancel it'),
                       () => widget.api.post('/product-moves/${m['id']}/void'),
+                      danger: true,
                     ),
             ),
         ],
