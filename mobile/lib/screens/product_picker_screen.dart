@@ -1,7 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../api/api_client.dart';
-import '../utils/format.dart';
 import '../widgets/backdrop_scaffold.dart';
 import '../widgets/loader.dart';
 import '../widgets/product_tile.dart';
@@ -85,14 +84,8 @@ class _ProductPickerScreenState extends State<ProductPickerScreen> {
   );
 
   Widget _list(List<dynamic> products) {
-    final typed = _search.text.trim().toLowerCase();
-    final found = [
-      for (final p in products)
-        if ('${p['name']}'.toLowerCase().contains(typed) ||
-            '${p['code']}'.toLowerCase().contains(englishDigits(typed)))
-          p as Json,
-    ];
-    final isNew = typed.isNotEmpty;
+    final found = findProducts(products, _search.text);
+    final isNew = _search.text.trim().isNotEmpty;
     if (found.isEmpty && !isNew) {
       return Center(child: Text(tr('भेटिएन। तलबाट नयाँ थप्नुहोस्।', 'Not found. Add it below.')));
     }

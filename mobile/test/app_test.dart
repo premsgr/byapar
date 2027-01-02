@@ -22,11 +22,13 @@ import 'package:byapar/screens/home_screen.dart';
 import 'package:byapar/screens/money_screen.dart';
 import 'package:byapar/screens/material_move_screen.dart';
 import 'package:byapar/screens/party_screen.dart';
+import 'package:byapar/screens/product_gallery_screen.dart';
 import 'package:byapar/screens/product_screen.dart';
 import 'package:byapar/screens/project_form_screen.dart';
 import 'package:byapar/screens/project_screen.dart';
 import 'package:byapar/screens/projects_screen.dart';
 import 'package:byapar/screens/stock_item_form_screen.dart';
+import 'package:byapar/screens/stock_screen.dart';
 import 'package:byapar/widgets/call_button.dart';
 import 'package:byapar/theme/app_theme.dart';
 import 'package:byapar/widgets/product_photo.dart';
@@ -770,6 +772,56 @@ void main() {
     await tester.tap(find.text('हो, ठीक छ'));
     await tester.pumpAndSettle();
     expect([sent[1]['from'], sent[1]['to'], sent[1]['quantity']], ['parts', null, 2]);
+  });
+
+  testWidgets('furniture is searched, and its photos swiped with the stock on them', (
+    tester,
+  ) async {
+    String product(int id, String name, String code, int painted, int delivered) =>
+        '{"id":$id,"name":"$name","code":"$code","size":"","price":0,"photo":null,'
+        '"parts":0,"joined":0,"painted":$painted,"delivered":$delivered,"moves":[]}';
+    final client = MockClient(
+      (request) async => http.Response(switch (request.url.path) {
+        '/products/3' => product(3, 'Sofa', 'SOB1', 1, 8),
+        _ =>
+          '[${product(1, 'Sofa', 'SOW1', 2, 0)},${product(2, 'Chair', 'CHW1', 5, 0)},'
+              '${product(3, 'Sofa', 'SOB1', 0, 7)}]',
+      }, 200),
+    );
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme,
+        home: StockScreen(api: Api(client: client)),
+      ),
+    );
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'so');
+    await tester.pumpAndSettle();
+    expect(find.text('Chair'), findsNothing);
+
+    await tester.tap(find.textContaining('SOW1'));
+    await tester.pumpAndSettle();
+    expect(find.text('१ / २'), findsOneWidget);
+    expect(find.textContaining('रङ लगाएको, तयार २'), findsOneWidget);
+
+    await tester.fling(find.byType(PageView), const Offset(-400, 0), 1000);
+    await tester.pumpAndSettle();
+    expect(find.text('२ / २'), findsOneWidget);
+    expect(find.textContaining('SOB1\nअहिले छैन\nग्राहकलाई पठाएको ७'), findsOneWidget);
+
+    await tester.tap(find.text('स्टक र पहिलेको लेखाइ'));
+    await tester.pumpAndSettle();
+    expect(find.byType(ProductScreen), findsOneWidget);
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    expect(find.text('२ / २'), findsOneWidget);
+    expect(find.textContaining('ग्राहकलाई पठाएको ८'), findsOneWidget);
+
+    await tester.pageBack();
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField), 'xyz');
+    await tester.pumpAndSettle();
+    expect(find.text('भेटिएन'), findsOneWidget);
   });
 
   testWidgets('material used on a project needs a price', (tester) async {
@@ -1967,6 +2019,25 @@ void main() {
         EmployeeForm(api: api),
         ProjectFormScreen(api: api),
         StockItemFormScreen(api: api, isMaterial: false),
+        StockScreen(api: api),
+        ProductGalleryScreen(
+          api: api,
+          index: 0,
+          products: const [
+            {
+              'id': 1,
+              'name': 'Royal Sofa with carved arms and a high back',
+              'code': 'SO3W24',
+              'size': '7x4',
+              'price': 1234567,
+              'photo': null,
+              'parts': 1234,
+              'joined': 1234,
+              'painted': 1234,
+              'delivered': 1234,
+            },
+          ],
+        ),
       ]) {
         await tester.pumpWidget(MaterialApp(key: UniqueKey(), theme: appTheme, home: screen));
         await tester.pumpAndSettle();

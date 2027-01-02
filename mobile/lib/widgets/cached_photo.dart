@@ -8,7 +8,7 @@ import '../utils/language.dart';
 /// Enough to recognise what is in it. Larger ones would make the lists slow on mobile data.
 const smallPhotoSize = 1000.0;
 
-/// A small square photo from the server, or [fallback] when there is none.
+/// A photo from the server, small and square unless [size] is null, or [fallback] when there is none.
 class CachedPhoto extends StatefulWidget {
   const CachedPhoto({
     super.key,
@@ -29,7 +29,9 @@ class CachedPhoto extends StatefulWidget {
 
   /// What a screen reader says.
   final String label;
-  final double size;
+
+  /// Null fills the space there is.
+  final double? size;
   final double radius;
   final BoxFit fit;
   final Widget fallback;
@@ -92,7 +94,9 @@ class _CachedPhotoState extends State<CachedPhoto> {
                   return Image.memory(
                     snapshot.data!,
                     fit: widget.fit,
-                    cacheWidth: (widget.size * MediaQuery.devicePixelRatioOf(context)).round(),
+                    cacheWidth: widget.size == null
+                        ? null
+                        : (widget.size! * MediaQuery.devicePixelRatioOf(context)).round(),
                     semanticLabel: widget.label,
                   );
                 },

@@ -9,7 +9,7 @@ import '../widgets/product_tile.dart';
 import '../widgets/save_bar.dart';
 import '../widgets/screen_actions.dart';
 import 'material_screen.dart';
-import 'product_move_screen.dart';
+import 'product_gallery_screen.dart';
 import 'product_screen.dart';
 import 'stock_item_form_screen.dart';
 import '../utils/language.dart';
@@ -25,7 +25,14 @@ class StockScreen extends StatefulWidget {
 
 class _StockScreenState extends State<StockScreen> with ScreenActions {
   late Future<dynamic> _items;
+  final _search = TextEditingController();
   bool _isMaterial = false;
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
 
   @override
   void load() {
@@ -46,19 +53,8 @@ class _StockScreenState extends State<StockScreen> with ScreenActions {
     if (item != null && mounted) await open(_screen(item));
   }
 
-  String _summary(Json item) {
-    if (_isMaterial) {
-      return '${number(item['quantity'] as num)} ${item['unit']}';
-    }
-    final counts = [
-      for (final stage in stockStages)
-        if (item[stage] != 0) '${stages[stage]} ${number(item[stage] as num)}',
-    ];
-    return [
-      codeAndPrice(item),
-      if (counts.isEmpty) tr('अहिले छैन', 'None now') else ...counts,
-    ].join('\n');
-  }
+  String _summary(Json item) =>
+      _isMaterial ? '${number(item['quantity'] as num)} ${item['unit']}' : productSummary(item);
 
   @override
   Widget build(BuildContext context) => BackdropScaffold(
@@ -84,6 +80,18 @@ class _StockScreenState extends State<StockScreen> with ScreenActions {
             }),
           ),
         ),
+        if (!_isMaterial)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: TextField(
+              controller: _search,
+              onChanged: (_) => setState(() {}),
+              decoration: InputDecoration(
+                labelText: tr('नाम वा कोड खोज्नुहोस्', 'Search by name or code'),
+                prefixIcon: const Icon(Icons.search),
+              ),
+            ),
+          ),
         Expanded(
           child: Loader(
             future: _items,
@@ -120,18 +128,26 @@ class _StockScreenState extends State<StockScreen> with ScreenActions {
         ),
       );
     }
+    final found = _isMaterial ? items.cast<Json>() : findProducts(items, _search.text);
+    if (found.isEmpty) return Center(child: Text(tr('भेटिएन', 'Not found')));
     final text = Theme.of(context).textTheme;
     return ListView(
+      // Keeps his place when the list loads again.
+      key: PageStorageKey(_isMaterial),
       padding: const EdgeInsets.all(16),
       children: [
-        for (final item in items)
+        for (final (index, item) in found.indexed)
           Card(
             child: ListTile(
-              leading: _isMaterial ? null : ProductPhoto(api: widget.api, product: item as Json),
+              leading: _isMaterial ? null : ProductPhoto(api: widget.api, product: item),
               title: Text(item['name'] as String, style: text.titleLarge),
-              subtitle: Text(_summary(item as Json), style: text.titleMedium),
+              subtitle: Text(_summary(item), style: text.titleMedium),
               trailing: const Icon(Icons.chevron_right),
-              onTap: () => open(_screen(item)),
+              onTap: () => open(
+                _isMaterial
+                    ? _screen(item)
+                    : ProductGalleryScreen(api: widget.api, products: found, index: index),
+              ),
             ),
           ),
       ],

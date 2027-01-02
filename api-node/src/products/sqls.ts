@@ -11,7 +11,7 @@ export const photoSql = photoNameSql('p')
 const productSql = `
   select p.id, p.name, p.code, p.size, p.price::float8 as price, ${photoSql} as photo, m.*
   from products p cross join lateral (
-    select ${['parts', 'joined', 'painted'].map(countSql).join(', ')}
+    select ${['parts', 'joined', 'painted', 'delivered'].map(countSql).join(', ')}
     from product_moves where product_id = p.id and voided_at is null
   ) m`
 

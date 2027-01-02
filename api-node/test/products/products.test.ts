@@ -35,6 +35,8 @@ test('furniture moves between stages and never goes below zero', async () => {
   const painted = (await move(id, 'joined', 'painted', 5)).body.id
   const sent = (await move(id, 'painted', 'delivered', 5)).body.id
   assert.deepEqual(await counts(id), [4, 1, 0])
+  const delivered = async () => (await call('GET', `/products/${id}`)).body.delivered
+  assert.equal(await delivered(), 5)
   assert.equal((await move(id, 'parts', 'joined', 5)).body.error, 'not_enough')
 
   assert.equal((await call('POST', `/product-moves/${made}/void`)).body.error, 'moved_on')
@@ -43,6 +45,7 @@ test('furniture moves between stages and never goes below zero', async () => {
   assert.equal((await call('POST', `/product-moves/${sent}/void`)).status, 200)
   assert.equal((await call('POST', `/product-moves/${painted}/void`)).status, 200)
   assert.deepEqual(await counts(id), [4, 6, 0])
+  assert.equal(await delivered(), 0)
 
   await move(id, 'joined', null, 2) // two were missing when he counted
   assert.deepEqual(await counts(id), [4, 4, 0])

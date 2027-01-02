@@ -12,6 +12,17 @@ String codeAndPrice(Json product) => [
   if (product['price'] != 0) rupees(product['price'] as num),
 ].join(', ');
 
+/// The products whose name or code contains what he typed.
+List<Json> findProducts(List<dynamic> products, String typed) {
+  final text = typed.trim().toLowerCase();
+  return [
+    for (final p in products)
+      if ('${p['name']}'.toLowerCase().contains(text) ||
+          '${p['code']}'.toLowerCase().contains(englishDigits(text)))
+        p as Json,
+  ];
+}
+
 /// A piece of furniture to choose, with its photo, code, price and how many are ready.
 class ProductTile extends StatelessWidget {
   const ProductTile({super.key, required this.api, required this.product, required this.onTap});
