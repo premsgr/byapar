@@ -77,7 +77,7 @@ test('phones are notified of requests and answers, until the sign-in on them end
   assert.deepEqual(await news(), [])
 
   // Signing out, or a new login from the owner, stops them.
-  await as(boss, 'PUT', '/me/push', { id: null, english: false })
+  assert.equal(await as(boss, 'POST', '/logout'), 200)
   await as(ram, 'PUT', '/me/push', { id: 'ram-phone-1', english: false })
   request = await ask()
   assert.deepEqual(await news(), [])

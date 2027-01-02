@@ -69,7 +69,7 @@ function allRoutes() {
 }
 
 test('an owner cannot use any route for a business that is not theirs', async () => {
-  const open = ['/health', '/login', '/me/businesses', '/me/pin', '/me/push']
+  const open = ['/health', '/login', '/logout', '/me/businesses', '/me/pin', '/me/push']
   const closed = allRoutes().filter(([, url]) => !open.includes(url) && !url.startsWith('/admin'))
   assert.ok(closed.length > 60, `only ${closed.length} routes found`)
   assert.ok(closed.some(([method, url]) => method === 'POST' && url === '/bills/1/void'))
@@ -198,7 +198,7 @@ test('a business is created once and completely, or not at all', async () => {
 
 test('the admin app and the phone app do not open each other, and the admin sees no business data', async () => {
   const routes = allRoutes().filter(([, url]) => url.startsWith('/admin/') && url !== '/admin/login')
-  assert.equal(routes.length, 4)
+  assert.equal(routes.length, 5)
   for (const [method, url] of routes) {
     for (const token of [asha, '']) {
       assert.equal((await call(token, a, method, url, method === 'GET' ? undefined : {})).status, 401, `${method} ${url}`)
@@ -218,6 +218,12 @@ test('the admin app and the phone app do not open each other, and the admin sees
   assert.equal((await call(phone, own, 'GET', '/employees')).status, 200)
   assert.equal((await call(phone, null, 'GET', '/admin/businesses')).status, 401)
   await assert.rejects(setAdmin(db, '9700000011', '999999'), /employee/)
+
+  // Signing out of the admin page ends that session only.
+  const page = (await signIn('9700000000', '999999', '/admin/login'))!
+  assert.equal((await call(page, null, 'POST', '/admin/logout')).status, 200)
+  assert.equal((await call(page, null, 'GET', '/admin/businesses')).status, 401)
+  assert.equal((await call(admin, null, 'GET', '/admin/businesses')).status, 200)
 })
 
 test('a new PIN from the admin signs the owner out, and unlocks them', async () => {

@@ -58,6 +58,18 @@ test('everyone changes their own PIN with the old one, which locks after five wr
   assert.equal(await enterAs('222222'), undefined)
 })
 
+test('signing out ends that session only', async () => {
+  const signIn = async () =>
+    (await app.inject({ method: 'POST', url: '/login', payload: { phone: owner.phone, pin: '777777' } })).json().token as string
+  const as = async (token: string, method: 'GET' | 'POST', url: string) =>
+    (await app.inject({ method, url, headers: { authorization: `Bearer ${token}` } })).statusCode
+  const [here, other] = [await signIn(), await signIn()]
+  assert.equal(await as(here, 'POST', '/logout'), 200)
+  assert.equal(await as(here, 'GET', '/me/businesses'), 401)
+  assert.equal(await as(here, 'POST', '/logout'), 401)
+  assert.equal(await as(other, 'GET', '/me/businesses'), 200)
+})
+
 test('the owner changes their name, and their login phone only with the PIN', async () => {
   const { phone } = owner
   const save = (body: object) => call('PUT', '/me/profile', body)

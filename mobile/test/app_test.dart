@@ -1391,6 +1391,32 @@ void main() {
     expect(await const FlutterSecureStorage().read(key: 'business'), '1');
   });
 
+  test('a sign-out without a connection reaches the server later, and not the next sign-in', () async {
+    FlutterSecureStorage.setMockInitialValues({'token': 'old', 'role': 'owner'});
+    const storage = FlutterSecureStorage();
+    var offline = true;
+    final ended = <String?>[];
+    final client = MockClient((request) async {
+      if (offline) throw http.ClientException('offline');
+      if (request.url.path == '/login') return http.Response('{"token":"new","role":"owner"}', 200);
+      ended.add(request.headers['authorization']);
+      return http.Response('{"error":"signed_out"}', 401); // Ended meanwhile: also done.
+    });
+    final api = Api(client: client);
+    await api.restore();
+    await api.endSession();
+    await pumpEventQueue();
+    expect(await storage.read(key: 'token'), null);
+    expect(await storage.read(key: 'ended'), 'old');
+
+    offline = false;
+    await api.login('9800000000', '123456');
+    await pumpEventQueue();
+    expect(ended, ['Bearer old']);
+    expect(await storage.read(key: 'ended'), null);
+    expect(await storage.read(key: 'token'), 'new');
+  });
+
   test('a save that is still running stays with its business', () async {
     FlutterSecureStorage.setMockInitialValues({});
     final sent = <String?>[];
@@ -1576,8 +1602,8 @@ void main() {
     String? salaryFrom;
     final client = MockClient((request) async {
       if (request.url.path == '/me/month') salaryFrom = request.url.queryParameters['from'];
-      if (request.url.path == '/me/push') {
-        sent.add('${request.headers['authorization']} ${request.body}');
+      if (['/me/push', '/logout'].contains(request.url.path)) {
+        sent.add('${request.url.path} ${request.headers['authorization']} ${request.body}');
       }
       return http.Response(switch (request.url.path) {
         '/login' => '{"token":"t2","role":"employee"}',
@@ -1598,7 +1624,7 @@ void main() {
     await tester.pumpAndSettle();
     push.onId('phone');
     await tester.pumpAndSettle();
-    expect(sent, ['Bearer t {"id":"phone","english":false}']);
+    expect(sent, ['/me/push Bearer t {"id":"phone","english":false}']);
 
     push.onMessage('जवाफ आयो', {'open': 'advances'});
     await tester.pumpAndSettle();
@@ -1622,12 +1648,12 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('हो, निस्कने'));
     await tester.pumpAndSettle();
-    expect(sent.last, 'Bearer t {"id":null,"english":false}');
+    expect(sent.last, '/logout Bearer t {}');
     push.onOpened({'open': 'advances'}); // Signed out: nothing to show.
     await tester.pumpAndSettle();
     await tester.tap(find.text('भित्र जानुहोस्'));
     await tester.pumpAndSettle();
-    expect(sent.last, 'Bearer t2 {"id":"phone","english":false}');
+    expect(sent.last, '/me/push Bearer t2 {"id":"phone","english":false}');
     expect(push.starts, 1);
   });
 

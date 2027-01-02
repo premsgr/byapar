@@ -3,8 +3,8 @@ import { businessIds, type BusinessDb, type Db } from '../database/db.ts'
 import type { News, Push } from './firebase.ts'
 import * as sqls from './sqls.ts'
 
-/** Where to notify this sign-in, or null to stop. A phone belongs only to whoever signed in on it last. */
-export async function setPushId(db: Db, id: string | null, english: boolean, header = '') {
+/** Where to notify this sign-in, until it ends. A phone belongs only to whoever signed in on it last. */
+export async function setPushId(db: Db, id: string, english: boolean, header = '') {
   await sqls.setPushId(db, hashHeader(header), id, english)
 }
 

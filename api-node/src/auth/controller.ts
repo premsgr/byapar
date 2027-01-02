@@ -8,6 +8,7 @@ import {
   isSignedInAdmin,
   listOwnBusinesses,
   login,
+  logout,
   saveProfile,
   signedInUser,
   type Profile,
@@ -108,6 +109,11 @@ export function profileRoutes(app: FastifyInstance, db: Db) {
 
 /** For both roles, before a business is chosen. */
 export function accountRoutes(app: FastifyInstance, db: Db) {
+  app.post('/logout', async (req) => {
+    await logout(db, req.headers.authorization)
+    return { ok: true }
+  })
+
   app.get('/me/businesses', (req) => listOwnBusinesses(db, req.userId))
 
   app.put<{ Body: { oldPin: string; pin: string } }>(

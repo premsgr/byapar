@@ -6,8 +6,9 @@ Fastify API for the mobile app. Node runs the TypeScript directly. Start it with
 | --- | --- |
 | `GET /health` | The API and database are up |
 | `POST /login` | Phone and PIN for a token and the role, `owner` or `employee`. Five wrong PINs lock it for 15 minutes, and each later five for twice as long, up to a day |
+| `POST /logout` | Sign out: ends this sign-in and its notifications |
 | `PUT /me/pin` | Change your own PIN, with the old one. Signs out your other phones |
-| `PUT /me/push` | Where to send this sign-in's phone notifications, or null to stop |
+| `PUT /me/push` | Where to send this sign-in's phone notifications, until it ends |
 | `GET`, `POST /employees`, `PATCH /employees/:id` | Employees and their daily rate |
 | `PUT /employees/:id/login`, `POST /employees/:id/login/remove` | Give an employee a login, change it, or take it away |
 | `GET`, `PUT /attendance` | Hours for everyone on one day |
@@ -38,7 +39,7 @@ Fastify API for the mobile app. Node runs the TypeScript directly. Start it with
 All but the first two need `Authorization: Bearer <token>`.
 Migrations in `migrations/` run on start. The code layout is in [CLAUDE.md](../CLAUDE.md#backend-api-node).
 
-An employee's token works only on these, on `PUT /me/pin`, `PUT /me/push` and on `GET /products/:id/photo`. Every other route that needs a token answers it with 403.
+An employee's token works only on these, on `POST /logout`, `PUT /me/pin`, `PUT /me/push` and on `GET /products/:id/photo`. Every other route that needs a token answers it with 403.
 
 | Route | Purpose |
 | --- | --- |

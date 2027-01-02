@@ -94,9 +94,7 @@ class _ByaparAppState extends State<ByaparApp> {
 
   /// If this fails, it is sent again when the app is next opened.
   void _sendPushId() {
-    if (_signedIn == true && _pushId != null) {
-      _api.setPushId(_pushId).ignore();
-    }
+    if (_pushId case final id? when _signedIn == true) _api.setPushId(id).ignore();
   }
 
   Future<void> _openNews(Map<String, dynamic> data) async {

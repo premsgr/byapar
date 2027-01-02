@@ -1,6 +1,6 @@
 import type { BusinessDb, Db } from '../database/db.ts'
 
-export async function setPushId(db: Db, tokenHash: string, id: string | null, english: boolean) {
+export async function setPushId(db: Db, tokenHash: string, id: string, english: boolean) {
   await db.query(
     `update public.sessions set push_id = case when token_hash = $2 then $1::text end,
        english = case when token_hash = $2 then $3 else english end

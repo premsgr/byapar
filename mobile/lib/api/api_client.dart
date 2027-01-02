@@ -157,6 +157,7 @@ class Api {
       _token = await _storage.read(key: 'token');
       isEmployee = await _storage.read(key: 'role') == 'employee';
       _businessId = int.tryParse(await _storage.read(key: 'business') ?? '');
+      _tellEnded().ignore();
     } catch (_) {
       _token = null; // Unreadable storage (such as a restored phone backup): sign in again.
     }
@@ -172,10 +173,31 @@ class Api {
     // The role first: a token without one would count as the owner's.
     await _storage.write(key: 'role', value: isEmployee ? 'employee' : 'owner');
     await _storage.write(key: 'token', value: _token);
+    _tellEnded().ignore();
   }
 
-  /// Where the server sends this sign-in's notifications. Null stops them.
-  Future<void> setPushId(String? id) => put('/me/push', {'id': id, 'english': isEnglish.value});
+  /// Where the server sends this sign-in's notifications, until it ends.
+  Future<void> setPushId(String id) => put('/me/push', {'id': id, 'english': isEnglish.value});
+
+  /// He signs out. He can do it without a connection too: the server is then told later.
+  Future<void> endSession() async {
+    await _storage.write(key: 'ended', value: _token);
+    _tellEnded().ignore();
+    await signOut();
+  }
+
+  /// Ends the last signed-out session on the server too, unless that is already done.
+  Future<void> _tellEnded() async {
+    final token = await _storage.read(key: 'ended');
+    if (token == null) return;
+    try {
+      // Its own object, so that the answer never touches whoever is signed in by then.
+      await (Api(client: _client).._token = token).post('/logout');
+    } on ApiException catch (error) {
+      if (error.code != 'signed_out') return; // Tried again when the app is next opened, or at a sign-in.
+    }
+    if (await _storage.read(key: 'ended') == token) await _storage.delete(key: 'ended');
+  }
 
   /// Forgets the sign-in on this phone and goes back to the login screen.
   Future<void> signOut() async {

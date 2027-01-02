@@ -25,6 +25,10 @@ export async function endSessions(db: Queryable, userId: string | number) {
   await db.query('delete from public.sessions where user_id = $1', [userId])
 }
 
+export async function endSession(db: Db, tokenHash: string) {
+  await db.query('delete from public.sessions where token_hash = $1', [tokenHash])
+}
+
 export async function endOtherSessions(db: Db, userId: number, tokenHash: string) {
   await db.query('delete from public.sessions where user_id = $1 and token_hash <> $2', [userId, tokenHash])
 }

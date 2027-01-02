@@ -129,4 +129,7 @@ export async function signedInUser(db: Db, header = ''): Promise<User | null> {
   return user && (await mayEnter(db, user)) ? user : null
 }
 
+/** Signs out the phone or admin page that asks. Its notifications stop with it. */
+export const logout = (db: Db, header = '') => sqls.endSession(db, hashHeader(header))
+
 export const isSignedInAdmin = (db: Db, header = '') => sqls.isAdminSession(db, hashHeader(header))

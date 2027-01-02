@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { loginBody, requireAdmin } from '../auth/controller.ts'
-import { checkPin, startSession } from '../auth/service.ts'
+import { checkPin, logout, startSession } from '../auth/service.ts'
 import { id, idParam, loginPhone, newPin, object, uuid } from '../common/schemas.ts'
 import type { Db } from '../database/db.ts'
 import { createBusiness, listBusinesses, listOwners, resetOwnerPin, type NewBusiness } from './service.ts'
@@ -21,6 +21,11 @@ export function adminRoutes(app: FastifyInstance, db: Db) {
 
   app.register(async (app) => {
     requireAdmin(app, db)
+
+    app.post('/admin/logout', async (req) => {
+      await logout(db, req.headers.authorization)
+      return { ok: true }
+    })
 
     app.get('/admin/businesses', () => listBusinesses(db))
     app.get('/admin/owners', () => listOwners(db))

@@ -24,9 +24,7 @@ Future<bool> confirm(BuildContext context, String question, {required String yes
 Future<void> signOut(BuildContext context, Api api) async {
   final question = tr('बाहिर निस्कने?', 'Sign out?');
   if (!await confirm(context, question, yes: tr('हो, निस्कने', 'Yes, sign out'))) return;
-  // Not awaited: he can sign out without a connection too.
-  api.setPushId(null).ignore();
-  await api.signOut();
+  await api.endSession();
 }
 
 /// Asks for a short text. Null when closed without an answer.
