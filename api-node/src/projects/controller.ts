@@ -36,7 +36,7 @@ export function projectRoutes(app: FastifyInstance) {
           items: {
             type: 'array',
             minItems: 1,
-            maxItems: 100,
+            maxItems: 500,
             items: object(['name', 'quantity', 'price', 'size', 'note', 'productId'], {
               name,
               quantity: { type: 'number', minimum: 0.01, maximum: 99_999 },
