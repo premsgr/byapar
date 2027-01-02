@@ -99,7 +99,7 @@ All text the user sees goes through `tr('नेपाली', 'English')`, writt
 - **No old versions to support yet.** The app is not released, so change the API and the app together, without fallbacks for older ones. Remove this rule at the first release: from then on, installed phones update late.
 - **Keep scope tight.** Don't refactor code you weren't asked to touch, and don't add dependencies without a clear need.
 - **Comments** explain why, not what.
-- **Secrets:** never commit `.env`, backups or signing keys. `api-node/.env.example` lists the variables; the app has none, its `API_URL` is set at build time.
+- **Secrets:** never commit `.env`, backups or signing keys. `api-node/.env.example` lists the variables; the app has none, its `API_URL` and `SUPPORT_PHONE` are set at build time.
 
 ## Git
 

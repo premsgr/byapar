@@ -41,8 +41,12 @@ keyPassword=<password>
 **Keep a copy of both files somewhere safe.** Updates only install over an app signed with the same key, and a lost key cannot be made again.
 
 ```sh
-make mobile-android-build API_URL=https://your-domain
+make mobile-android-build API_URL=https://your-domain SUPPORT_PHONE=98XXXXXXXX
 ```
+
+`SUPPORT_PHONE` is the WhatsApp number that "Send a problem" in the app's settings writes to. Everyone with the app can see it.
+
+Before each new build, raise `version` in `mobile/pubspec.yaml`, also the number after the `+`. The settings page shows it, and problem reports start with it.
 
 ## Phone notifications
 

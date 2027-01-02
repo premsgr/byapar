@@ -10,6 +10,7 @@ import '../widgets/employee_avatar.dart';
 import '../widgets/loader.dart';
 import '../widgets/photo_picker.dart';
 import '../widgets/screen_actions.dart';
+import '../widgets/support_card.dart';
 import 'change_pin_screen.dart';
 import 'profile_screen.dart';
 
@@ -85,6 +86,9 @@ class _SettingsScreenState extends State<SettingsScreen> with ScreenActions {
           selected: {isEnglish.value},
           onSelectionChanged: (value) => setEnglish(value.first),
         ),
+        const SizedBox(height: 24),
+        _heading(tr('सहयोग', 'Help')),
+        const SupportCard(),
       ],
     ),
   );

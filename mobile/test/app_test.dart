@@ -30,6 +30,8 @@ import 'package:byapar/screens/stock_item_form_screen.dart';
 import 'package:byapar/widgets/call_button.dart';
 import 'package:byapar/theme/app_theme.dart';
 import 'package:byapar/widgets/product_photo.dart';
+import 'package:byapar/widgets/support_card.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -1262,9 +1264,39 @@ void main() {
     expect(find.text('पसलको विवरण'), findsOneWidget);
     await tester.tap(find.text('सेटिङ'));
     await tester.pumpAndSettle();
+    expect(find.text('एपको भर्सन'), findsOneWidget);
+    expect(find.text(SupportCard.version), findsOneWidget);
     await tester.tap(find.text('पिन फेर्ने'));
     await tester.pumpAndSettle();
     expect(find.textContaining('एप राखिदिने'), findsOneWidget);
+  });
+
+  testWidgets('a problem is sent on WhatsApp, or shows the number to call', (tester) async {
+    String? opened;
+    const channel = MethodChannel('plugins.flutter.io/url_launcher');
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+      opened = (call.arguments as Map)['url'] as String;
+      return false; // Nothing on this phone opens it.
+    });
+    addTearDown(
+      () => tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(channel, null),
+    );
+
+    Future<void> show(String phone) => tester.pumpWidget(
+      MaterialApp(
+        theme: appTheme,
+        home: Scaffold(body: SupportCard(phone: phone)),
+      ),
+    );
+    await show('');
+    expect(find.text('समस्या पठाउने'), findsNothing);
+    await show('9800000000');
+    await tester.tap(find.text('समस्या पठाउने'));
+    await tester.pumpAndSettle();
+    final uri = Uri.parse(opened!);
+    expect('${uri.origin}${uri.path}', 'https://wa.me/9779800000000');
+    expect(uri.queryParameters['text'], startsWith('Byapar ${SupportCard.version}'));
+    expect(find.textContaining('९८००००००००'), findsOneWidget);
   });
 
   testWidgets('the owner turns off what he does not want on bills', (tester) async {

@@ -14,6 +14,9 @@ export PATH := $(PATH):$(HOME)/flutter/bin
 API_NODE := api-node
 ADMIN := admin
 MOBILE := mobile
+# What the settings page shows. The version has one source, pubspec.yaml.
+APP_DEFINES = --dart-define=APP_VERSION=$(shell sed -n 's/^version: *//p' $(MOBILE)/pubspec.yaml) \
+	--dart-define=SUPPORT_PHONE=$(SUPPORT_PHONE)
 DB_URL = postgres://byapar:$(DB_PASSWORD)@127.0.0.1:$(DB_PORT)
 
 export MINIO_PASSWORD
@@ -55,12 +58,13 @@ set-admin: ## Set an admin's login and sign it out (PHONE=<10 digits> PIN=<6 dig
 	@cd $(API_NODE) && node scripts/set-admin.ts $(PHONE) $(PIN)
 
 mobile: ## Run the app on a phone or emulator (API_URL=, default is the emulator's host)
-	cd $(MOBILE) && flutter run $(if $(API_URL),--dart-define=API_URL=$(API_URL))
+	cd $(MOBILE) && flutter run $(APP_DEFINES) $(if $(API_URL),--dart-define=API_URL=$(API_URL))
 
-mobile-android-build: ## Build the release APK (API_URL=https://your-domain)
+mobile-android-build: ## Build the release APK (API_URL=https://your-domain SUPPORT_PHONE=<10 digits, on WhatsApp>)
 	@test -n "$(API_URL)" || { echo "✗ Set API_URL=https://your-domain" >&2; exit 1; }
+	@echo "$(SUPPORT_PHONE)" | grep -qE '^[0-9]{10}$$' || { echo "✗ Set SUPPORT_PHONE=<10 digits>, the WhatsApp number for problems" >&2; exit 1; }
 	@test -f $(MOBILE)/android/key.properties || { echo "✗ Make the signing key first: see docs/deployment.md" >&2; exit 1; }
-	cd $(MOBILE) && flutter build apk --dart-define=API_URL=$(API_URL)
+	cd $(MOBILE) && flutter build apk $(APP_DEFINES) --dart-define=API_URL=$(API_URL)
 
 test: test-node test-admin mobile-test ## Run all tests
 
