@@ -51,18 +51,32 @@ export async function closeReminder(db: BusinessDb, id: string) {
   return rowCount === 1
 }
 
-/** Closes the reminder a payment is for, or leaves the rest of its amount. False when there is no such open one. */
+/**
+ * Closes the reminder a payment is for, or leaves the rest of its amount. Returns how much of it was paid,
+ * or undefined when there is no such open one.
+ */
 export async function settleReminder(
   tx: PoolClient,
   id: string,
   { partyId, kind, amount }: Pick<Reminder, 'partyId' | 'kind' | 'amount'>,
 ) {
-  const { rowCount } = await tx.query(
+  const { rows } = await tx.query(
     `update reminders set
        closed_at = case when round($4::numeric, 2) >= amount then now() end,
        amount = case when round($4::numeric, 2) >= amount then amount else amount - round($4::numeric, 2) end
-     where id = $1 and party_id = $2 and kind = $3 and closed_at is null`,
+     where id = $1 and party_id = $2 and kind = $3 and closed_at is null
+     returning least(old.amount, round($4::numeric, 2))::float8 as paid`,
     [id, partyId, kind, amount],
   )
-  return rowCount === 1
+  return rows[0]?.paid as number | undefined
+}
+
+/** Plans the amount again that a cancelled payment had taken off. */
+export async function reopenReminder(tx: PoolClient, id: string, amount: number) {
+  await tx.query(
+    // The amount of a closed one is what its last payment took, or what the owner removed: neither is still planned.
+    `update reminders set amount = case when closed_at is null then amount else 0 end + $2::numeric, closed_at = null
+     where id = $1`,
+    [id, amount],
+  )
 }

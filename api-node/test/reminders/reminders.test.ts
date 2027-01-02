@@ -70,3 +70,44 @@ test('money can be planned for a day, and recording it closes the plan or leaves
     { body: '२ ठाउँबाट माग्ने, १ ठाउँमा दिने। हेर्न थिच्नुहोस्।', data: { open: 'receive', business: String(business.businessId) } },
   ])
 })
+
+test('cancelling money plans it again, in any order and only once', async () => {
+  const partyId = await addParty()
+  const open = async () =>
+    (await call('GET', '/reminders')).body.filter((r: { partyId: number }) => r.partyId === partyId).map((r: { amount: number }) => r.amount)
+  const plan = async (amount: number) => {
+    const id = randomUUID()
+    await call('POST', '/reminders', { id, partyId, kind: 'receive', amount, date: nepalToday })
+    return id
+  }
+  const pay = async (reminderId: string, amount: number) => {
+    const { status, body } = await enter(partyId, 'received', amount, { reminderId })
+    assert.equal(status, 201)
+    return body.id as string
+  }
+  const cancel = (id: string) => call('POST', `/entries/${id}/void`)
+
+  // The last payment is more than the 60.5 that was left: only that comes back.
+  const reminderId = await plan(100.5)
+  const first = await pay(reminderId, 40)
+  const last = await pay(reminderId, 75)
+  assert.deepEqual(await open(), [])
+  const results = await Promise.all([1, 2].map(() => cancel(first)))
+  assert.deepEqual(results.map((r) => r.status), [200, 200])
+  assert.deepEqual(await open(), [40])
+  await cancel(last)
+  assert.deepEqual(await open(), [100.5])
+  assert.equal(await balance(partyId), 0)
+
+  // Paid again, it closes again. Cancelling the old money once more changes nothing.
+  await pay(reminderId, 100.5)
+  await cancel(last)
+  assert.deepEqual(await open(), [])
+
+  // The rest he removed himself stays removed.
+  const other = await plan(100)
+  const part = await pay(other, 30)
+  await call('POST', `/reminders/${other}/close`)
+  await cancel(part)
+  assert.deepEqual(await open(), [30])
+})

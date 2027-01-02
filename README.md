@@ -76,7 +76,7 @@ The server decides what each login gets.
 - A purchase can keep the number on the supplier's bill. The supplier's PAN is saved with the supplier. The app warns when the same supplier's bill number is already recorded, but allows it, because numbers may start again each year.
 - A cancelled entry stays visible but no longer counts.
 - A planned date says when someone will pay, or when we will pay them, with an amount and a note. One person can have several. It never changes the balance.
-- Money recorded from a planned date closes it. If less was paid, the rest stays planned. Money recorded in any other way does not close it.
+- Money recorded from a planned date closes it. If less was paid, the rest stays planned. Money recorded in any other way does not close it. Cancelling that money plans the same amount again, on the same date.
 - Planned dates show on the owner's home page from their day until they are closed. At 9 am Nepal time on the day, the phone is notified how many there are, without names or amounts.
 
 ## Project rules

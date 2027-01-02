@@ -3,7 +3,7 @@ import { hasBill, isFuture } from '../common/sqls.ts'
 import { transaction, type BusinessDb } from '../database/db.ts'
 import { lockParty } from '../parties/sqls.ts'
 import { lockProject } from '../projects/sqls.ts'
-import { settleReminder } from '../reminders/sqls.ts'
+import { reopenReminder, settleReminder } from '../reminders/sqls.ts'
 import * as sqls from './sqls.ts'
 
 /** settled is the part of a sale or purchase that was paid on the spot. */
@@ -44,12 +44,14 @@ export function recordEntry(db: BusinessDb, { id, partyId, kind, amount, settled
       if (kind === 'sale' && (await hasBill(tx, projectId))) return 'billed'
       if (kind === 'discount' && (await sqls.isOverDue(tx, projectId, amount))) return 'discount_over_due'
     }
+    let reminderAmount: number | undefined
     if (reminderId) {
       if (kind !== 'received' && kind !== 'paid') return 'unknown_reminder'
       const direction = kind === 'received' ? 'receive' : 'pay'
-      if (!(await settleReminder(tx, reminderId, { partyId, kind: direction, amount }))) return 'unknown_reminder'
+      reminderAmount = await settleReminder(tx, reminderId, { partyId, kind: direction, amount })
+      if (reminderAmount === undefined) return 'unknown_reminder'
     }
-    await sqls.insertEntry(tx, { id, partyId, kind, amount, settled, date, note, projectId, billNumber })
+    await sqls.insertEntry(tx, { id, partyId, kind, amount, settled, date, note, projectId, billNumber, reminderId, reminderAmount })
     return null
   })
 }
@@ -63,7 +65,7 @@ export async function setBillNumber(db: BusinessDb, id: string, billNumber: stri
   return null
 }
 
-/** Keeps the row but stops it counting. Returns an error code, or null when cancelled. */
+/** Keeps the row but stops it counting, and plans again what it had paid of a reminder. Returns an error code, or null when cancelled. */
 export function voidEntry(db: BusinessDb, id: string) {
   return transaction(db, async (tx) => {
     const entry = await sqls.findEntry(tx, id)
@@ -77,7 +79,8 @@ export function voidEntry(db: BusinessDb, id: string) {
     }
     // The same for a bill without a project, whose sale is made together with it.
     if (await sqls.hasOwnBill(tx, id)) return 'billed'
-    await sqls.voidEntry(tx, id)
+    const paid = await sqls.voidEntry(tx, id)
+    if (paid?.reminderId) await reopenReminder(tx, paid.reminderId, paid.reminderAmount)
     return null
   })
 }

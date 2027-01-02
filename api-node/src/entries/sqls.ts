@@ -33,12 +33,16 @@ export async function isOverDue(tx: PoolClient, projectId: string, amount: numbe
 
 export async function insertEntry(
   tx: PoolClient,
-  { id, partyId, kind, amount, settled, date, note, projectId, billNumber }: Entry & { billNumber: string },
+  { id, partyId, kind, amount, settled, date, note, projectId, billNumber, reminderId, reminderAmount }: Entry & {
+    billNumber: string
+    /** How much of the reminder this pays. */
+    reminderAmount?: number
+  },
 ) {
   await tx.query(
-    `insert into entries (id, party_id, kind, amount, settled, entry_date, note, project_id, bill_number)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
-    [id, partyId, kind, amount, settled, date, note, projectId, billNumber.trim()],
+    `insert into entries (id, party_id, kind, amount, settled, entry_date, note, project_id, bill_number, reminder_id, reminder_amount)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+    [id, partyId, kind, amount, settled, date, note, projectId, billNumber.trim(), reminderId, reminderAmount],
   )
 }
 
@@ -61,8 +65,14 @@ export async function hasOwnBill(tx: PoolClient, id: string) {
   return rowCount !== 0
 }
 
+/** Returns the reminder it paid, or undefined when it was already cancelled, also by a request at the same moment. */
 export async function voidEntry(tx: PoolClient, id: string) {
-  await tx.query('update entries set voided_at = coalesce(voided_at, now()) where id = $1', [id])
+  const { rows } = await tx.query(
+    `update entries set voided_at = now() where id = $1 and voided_at is null
+     returning reminder_id as "reminderId", reminder_amount::float8 as "reminderAmount"`,
+    [id],
+  )
+  return rows[0] as { reminderId: string | null; reminderAmount: number } | undefined
 }
 
 export async function sumEntries(db: BusinessDb, { kind, from, to }: EntryQuery) {

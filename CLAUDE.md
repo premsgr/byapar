@@ -66,7 +66,7 @@ test/businesses/          # nothing crosses between businesses; the admin
 - **Dates:** `YYYY-MM-DD` strings everywhere. "Today" means today in Nepal: use `isFuture`.
 - **Payments:** the app makes the id, so a retry is stored once. Never delete a payment: void it. Keep the `for update` lock in `insertPayment`, which `recordPayment` and `giveAdvance` both go through.
 - **Purchases and sales:** `entries` follows the same rules as payments. The balance is `opening_balance` plus the generated `effect` column.
-- **Planned dates:** `reminders` never count in a balance. `recordEntry` closes or lowers one through `settleReminder`, in the same transaction.
+- **Planned dates:** `reminders` never count in a balance. `recordEntry` closes or lowers one through `settleReminder`, and `voidEntry` undoes that through `reopenReminder`, each in the same transaction.
 - **Attendance:** `saveAttendance` saves the day and its advances in one transaction. Keep it that way: a failed save must not leave an advance behind.
 - **Projects:** `projectSql` works out every cost and the profit. `project_costs` follows the same rules as payments.
 - **Stock:** `product_moves` and `material_moves` follow the same rules as payments. Counts are always summed from them, never stored. `nextCode` gives product codes: keep its table lock. Kinds and colours are rows in `product_options`.
